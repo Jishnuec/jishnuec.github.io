@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Serverless, Git-Backed Content Management Architecture for a Static Portfolio</title>
+<meta name="description" content="Design, authentication, authorization, publishing pipeline and security analysis of an admin system for a static GitHub Pages portfolio.">
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mute:#5a5a5a;--rule:#c4c4c4;--code:#f3f4f6;--link:#0b4f9c;--acc:#0b6b5c;--accbg:#d9f2ec;--warn:#9a5b00}
+@media (prefers-color-scheme:dark){:root{--bg:#121416;--fg:#e8e8e8;--mute:#a3a8ad;--rule:#42484d;--code:#1e2226;--link:#7db4f0;--acc:#5fd6bd;--accbg:#12332c;--warn:#f0b35a}}
+html{background:var(--bg)}
+body{counter-reset:fig}
+body{max-width:48rem;margin:0 auto;padding:2.5rem 1.25rem 4rem;color:var(--fg);font:17px/1.65 Georgia,"Times New Roman",serif}
+h1{font-size:1.75rem;line-height:1.3;text-align:center;margin:0 0 .6rem}
+.meta{text-align:center;color:var(--mute);font-size:.95rem;margin-bottom:2rem}
+h2{font-size:1.25rem;margin:2.4rem 0 .6rem;border-bottom:1px solid var(--rule);padding-bottom:.2rem}
+h3{font-size:1.05rem;margin:1.4rem 0 .4rem}
+p{margin:.7rem 0;text-align:justify;hyphens:auto}
+.abstract{border:1px solid var(--rule);padding:.8rem 1.1rem;margin:1.5rem 0}
+.abstract p{font-size:.97rem}
+code{font-family:Consolas,"Courier New",monospace;font-size:.88em;background:var(--code);padding:.05em .3em}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem}
+th,td{border:1px solid var(--rule);padding:.4rem .55rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+caption{caption-side:bottom;color:var(--mute);font-size:.88rem;padding-top:.4rem;text-align:left}
+figure{margin:1.6rem 0;border:1px solid var(--rule);padding:.9rem}
+figcaption{color:var(--mute);font-size:.88rem;margin-top:.6rem}
+.scroll{overflow-x:auto}
+ol,ul{padding-left:1.4rem}li{margin:.3rem 0}
+a{color:var(--link)}
+.note{border-left:3px solid var(--warn);padding:.2rem .9rem;background:var(--code);font-size:.95rem}
+/* flow component */
+.flow{display:flex;flex-wrap:wrap;gap:.45rem;margin:.2rem 0 .7rem}
+.st{flex:1 1 7.5rem;border:1px solid var(--rule);padding:.45rem .55rem;font:.8rem/1.3 Georgia,serif;cursor:pointer;background:var(--bg);color:var(--fg);text-align:left;transition:background .35s,border-color .35s,transform .35s}
+.st b{display:block;color:var(--mute);font-size:.7rem;font-weight:normal}
+.st.on{background:var(--accbg);border-color:var(--acc);transform:translateY(-3px)}
+.st.done{border-color:var(--acc)}
+.desc{min-height:4.6em;font-size:.93rem;border-top:1px dashed var(--rule);padding-top:.5rem}
+.ctl{font:.8rem Georgia,serif;border:1px solid var(--rule);background:var(--code);color:var(--fg);padding:.2rem .7rem;cursor:pointer}
+.bar{height:3px;background:var(--rule);margin:.3rem 0 .6rem}.bar i{display:block;height:3px;width:0;background:var(--acc);transition:width .4s}
+/* svg */
+svg text{fill:var(--fg);font-family:Georgia,serif}
+.bx{fill:var(--bg);stroke:var(--rule);stroke-width:1.4;animation:pulse 6s infinite}
+.bx2{animation-delay:1.5s}.bx3{animation-delay:3s}.bx4{animation-delay:4.5s}
+@keyframes pulse{0%,80%,100%{stroke:var(--rule);fill:var(--bg)}10%,30%{stroke:var(--acc);fill:var(--accbg)}}
+.ln{stroke:var(--rule);stroke-width:1.3;fill:none;stroke-dasharray:4 4}
+.dot{fill:var(--acc)}.dot2{fill:var(--warn)}
+@media (prefers-reduced-motion:reduce){.bx{animation:none}.st{transition:none}}
+
+figure{counter-increment:fig}
+figcaption::before{content:"Figure " counter(fig) ". ";font-weight:bold;color:var(--fg)}
+:root{--c1:#0b6b5c;--c2:#2b5fa8;--c3:#b7791f;--c4:#8a3fa0}
+@media (prefers-color-scheme:dark){:root{--c1:#5fd6bd;--c2:#7db4f0;--c3:#f0b35a;--c4:#c99be0}}
+.chart{display:flex;flex-wrap:wrap;gap:1.2rem;align-items:center;justify-content:center}
+.pie{width:210px;height:210px;flex:0 0 auto}
+.pie circle{fill:none;stroke-width:50;transition:stroke-dasharray 1.1s ease,opacity .25s}
+.pie text{font-size:7px;text-anchor:middle;fill:var(--bg);font-weight:bold}
+.leg{list-style:none;padding:0;margin:0;font-size:.92rem}
+.leg li{display:flex;gap:.5rem;align-items:center;padding:.15rem .3rem;cursor:default;transition:background .2s}
+.leg li:hover,.leg li.hl{background:var(--code)}
+.leg i{width:.8rem;height:.8rem;display:inline-block;flex:0 0 auto}
+.leg span{color:var(--mute);margin-left:auto;padding-left:.8rem}
+.brow{display:grid;grid-template-columns:9.5rem 1fr 4.5rem;gap:.5rem;align-items:center;font-size:.88rem;margin:.35rem 0}
+.btr{height:1.05rem;background:var(--code);border:1px solid var(--rule);position:relative}
+.btr i{display:block;height:100%;width:0;transition:width 1.2s ease}
+.lim{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--warn)}
+@media (max-width:520px){.brow{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.pie circle,.btr i{transition:none}}
+
+#bp{position:fixed;top:0;left:0;height:3px;width:0;background:var(--acc);z-index:9}
+#top{position:fixed;right:1rem;bottom:1rem;border:1px solid var(--rule);background:var(--code);color:var(--fg);padding:.4rem .7rem;font:.85rem Georgia,serif;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+#top.show{opacity:1;pointer-events:auto}
+.faqtools{display:flex;gap:.6rem;margin:.8rem 0}
+.faqtools input{flex:1;padding:.4rem .6rem;border:1px solid var(--rule);background:var(--bg);color:var(--fg);font:.95rem Georgia,serif}
+.qa{border-bottom:1px solid var(--rule)}
+.qa summary{cursor:pointer;padding:.7rem .2rem;list-style:none;display:flex;justify-content:space-between;gap:1rem;font-size:1rem}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";color:var(--acc);font-size:1.3rem;line-height:1;transition:transform .25s}
+.qa[open] summary::after{transform:rotate(45deg)}
+.qa summary:hover{background:var(--code)}
+.qa[open] .ans{animation:ansin .3s ease}
+.ans{padding:0 .4rem .6rem;color:var(--fg)}
+@keyframes ansin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.toc{border:1px solid var(--rule);padding:.5rem 1rem;margin:1.2rem 0;font-size:.93rem}
+.toc summary{cursor:pointer;font-weight:bold}
+.toc ol{columns:2;column-gap:2rem;margin:.5rem 0}
+@media (max-width:560px){.toc ol{columns:1}}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){.qa[open] .ans{animation:none}html{scroll-behavior:auto}}
+
+html[data-theme=light]{--bg:#fff;--fg:#1a1a1a;--mute:#5a5a5a;--rule:#c4c4c4;--code:#f3f4f6;--link:#0b4f9c;--acc:#0b6b5c;--accbg:#d9f2ec;--warn:#9a5b00;--c1:#0b6b5c;--c2:#2b5fa8;--c3:#b7791f;--c4:#8a3fa0}
+html[data-theme=dark]{--bg:#121416;--fg:#e8e8e8;--mute:#a3a8ad;--rule:#42484d;--code:#1e2226;--link:#7db4f0;--acc:#5fd6bd;--accbg:#12332c;--warn:#f0b35a;--c1:#5fd6bd;--c2:#7db4f0;--c3:#f0b35a;--c4:#c99be0}
+#theme{position:fixed;top:.7rem;right:.8rem;border:1px solid var(--rule);background:var(--code);color:var(--fg);padding:.25rem .6rem;font:.8rem Georgia,serif;cursor:pointer;z-index:8}
+.keys{border:1px solid var(--acc);background:var(--accbg);padding:.6rem 1rem;margin:1.2rem 0;font-size:.95rem}
+.keys ul{margin:.3rem 0}
+pre{background:var(--code);padding:.8rem 1rem;overflow-x:auto;font:.84rem/1.5 Consolas,"Courier New",monospace;border:1px solid var(--rule)}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.6rem;font-size:.9rem}
+.sim label{display:block;color:var(--mute);font-size:.8rem}
+.sim select{width:100%;padding:.35rem;border:1px solid var(--rule);background:var(--bg);color:var(--fg);font:.9rem Georgia,serif}
+#simout{margin-top:.8rem;padding:.7rem 1rem;border:2px solid var(--rule);transition:background .3s,border-color .3s;min-height:3.4em}
+#simout.ok{border-color:var(--acc);background:var(--accbg)}
+#simout.no{border-color:var(--warn)}
+#simout b{font-size:1.05rem}
+.tl{border-left:2px solid var(--rule);margin:1rem 0 1rem .6rem;padding-left:1.2rem}
+.tl>div{position:relative;margin:0 0 1.2rem;opacity:0;transform:translateX(-10px);transition:opacity .6s,transform .6s}
+.tl>div.in{opacity:1;transform:none}
+.tl>div::before{content:"";position:absolute;left:-1.62rem;top:.45rem;width:.75rem;height:.75rem;border-radius:50%;background:var(--acc)}
+.tl b{display:block}
+@media (prefers-reduced-motion:reduce){.tl>div{opacity:1;transform:none;transition:none}#simout{transition:none}}
+@media print{#bp,#top,#theme,.ctl,.faqtools,.toc{display:none}.st{break-inside:avoid}figure{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="bp"></div>
+<button id="theme" type="button">Theme</button>
+<article>
+
+<h1>A Serverless, Git-Backed Content Management Architecture for a Static Portfolio</h1>
+<div class="meta">Jishnu EC &middot; December 2026 &middot; <span id="rt"></span></div>
+
+<div class="abstract">
+<p><strong>Abstract.</strong> Static sites on GitHub Pages are fast, inexpensive and have a very small attack surface, but offer no safe way to edit content without hand-editing HTML and pushing to a repository. This paper describes a content management layer built for a security-focused personal portfolio: an authenticated browser admin panel, a managed document database, and a manually triggered pipeline that regenerates the site&rsquo;s HTML, RSS feed and share pages and commits the result. The design uses only free tiers, runs no server of its own, and keeps every privileged credential out of client code. We present requirements, alternatives considered, architecture, authentication and authorization, data model, the publishing process, the path from an ordinary Git push to a live site, a threat analysis, testing, and limitations. Interactive figures, an animated pie chart and bar charts show the main flows and numbers; every flow can be paused or stepped by hand.</p>
+<p><strong>Keywords:</strong> static site, GitHub Pages, GitHub Actions, Firebase Authentication, Firestore security rules, serverless, least privilege.</p>
+</div>
+
+
+<div class="keys"><strong>Key takeaways</strong>
+<ul>
+<li>The browser can edit content but can never publish it or touch the repository.</li>
+<li>Security is enforced by server-side rules, not by hiding the admin page.</li>
+<li>The only privileged credential lives in the CI runner, which starts only when a human asks.</li>
+<li>The public site stays fully static; nothing the visitor loads depends on the admin system.</li>
+</ul></div>
+<h2>1. Introduction and requirements</h2>
+<p>The portfolio is a single large <code>index.html</code> served from a public repository. Its content falls into four repeating collections: field notes (technical write-ups), research items, lab exercises and projects. Adding an entry originally meant editing HTML by hand, regenerating an RSS feed and per-article share pages with a separate script, and pushing to <code>main</code>. That was slow, error-prone, and impossible from a phone.</p>
+<ol>
+<li><strong>No self-run server.</strong> Free tiers only; no paid compute or file storage.</li>
+<li><strong>Static output.</strong> Visitors read plain files and never depend on admin infrastructure.</li>
+<li><strong>Single administrator.</strong> One authenticated person may create, change or delete content.</li>
+<li><strong>No privileged secret in the browser.</strong> No file served to a client may contain a credential able to write to the repository or database with elevated rights.</li>
+<li><strong>Explicit publishing.</strong> Edits are stored first; they go public only when the administrator starts a publish run.</li>
+<li><strong>Mobile usability.</strong> Editing and publishing must work from a phone.</li>
+<li><strong>Visual fidelity.</strong> Generated markup must match the original hand-written markup.</li>
+</ol>
+
+<h3>1.1 Alternatives considered</h3>
+<div class="scroll"><table>
+<caption>Table 1. Approaches evaluated and why they were set aside.</caption>
+<tr><th>Approach</th><th>Outcome</th></tr>
+<tr><td>Browser calls the Git hosting API directly</td><td>Rejected. It requires a write token in client code, which any visitor could read.</td></tr>
+<tr><td>Git-based hosted CMS</td><td>Rejected. Adds a third-party login flow and rewrites the site&rsquo;s structure; the existing markup had to remain untouched.</td></tr>
+<tr><td>Server-side functions that publish on save</td><td>Not available on the free plan, and would add an always-reachable privileged endpoint.</td></tr>
+<tr><td>Object storage for images</td><td>Not available on the free plan; replaced by database-stored images materialised at publish time.</td></tr>
+<tr><td>Managed auth + database, with CI as the only privileged component</td><td><strong>Chosen.</strong> Smallest trusted surface; every privileged step runs in a short-lived CI job.</td></tr>
+</table></div>
+
+<h2>2. System architecture</h2>
+<p>Four parts cooperate: a static front end, a managed authentication and database service, a build-time generator, and a CI runner. The admin panel talks only to the managed service. The CI runner is the one component that reads the database with elevated rights and writes to the repository, and it does so only when started by hand.</p>
+
+<figure>
+<svg viewBox="0 0 640 290" width="100%" role="img" aria-label="Architecture diagram with animated data flow">
+<rect class="bx" x="20" y="30" width="140" height="64" rx="3"/>
+<rect class="bx bx2" x="250" y="30" width="140" height="64" rx="3"/>
+<rect class="bx bx3" x="250" y="190" width="140" height="64" rx="3"/>
+<rect class="bx bx4" x="480" y="190" width="140" height="64" rx="3"/>
+<rect class="bx" x="480" y="30" width="140" height="64" rx="3" style="animation-delay:5s"/>
+<path class="ln" d="M160 62H250"/><path class="ln" d="M320 94V190"/><path class="ln" d="M390 222H480"/><path class="ln" d="M550 190V94"/>
+<g text-anchor="middle" font-size="13">
+<text x="90" y="58">Admin panel</text><text x="90" y="76" font-size="11">signed-in browser</text>
+<text x="320" y="58">Auth + Database</text><text x="320" y="76" font-size="11">managed service</text>
+<text x="320" y="218">CI runner</text><text x="320" y="236" font-size="11">manual trigger only</text>
+<text x="550" y="218">Git repository</text><text x="550" y="236" font-size="11">main branch</text>
+<text x="550" y="58">Visitor</text><text x="550" y="76" font-size="11">reads static files</text>
+</g>
+<g font-size="11"><text x="168" y="54">1 edit</text><text x="328" y="146">2 read</text><text x="398" y="214">3 commit</text><text x="558" y="146">4 deploy</text></g>
+<circle class="dot" r="4"><animateMotion dur="3s" repeatCount="indefinite" path="M160 62H250"/></circle>
+<circle class="dot dot2" r="4"><animateMotion dur="3s" begin="1s" repeatCount="indefinite" path="M320 94V190"/></circle>
+<circle class="dot" r="4"><animateMotion dur="3s" begin="2s" repeatCount="indefinite" path="M390 222H480"/></circle>
+<circle class="dot dot2" r="4"><animateMotion dur="3s" begin="3s" repeatCount="indefinite" path="M550 190V94"/></circle>
+</svg>
+<figcaption>Components and data flow. Moving dots show the order: (1) the administrator&rsquo;s edits are stored, (2) the runner reads them on demand, (3) it commits generated files, (4) the host deploys them to visitors. The admin panel never contacts the repository.</figcaption>
+</figure>
+
+<div class="scroll"><table>
+<caption>Table 2. Components and responsibilities.</caption>
+<tr><th>Component</th><th>Technology</th><th>Role</th></tr>
+<tr><td>Public site</td><td>Static HTML/CSS/JS on GitHub Pages</td><td>Serves generated content</td></tr>
+<tr><td>Admin panel</td><td>One HTML file with a JS module</td><td>Authenticated editing UI</td></tr>
+<tr><td>Sign-in page</td><td>Separate HTML page</td><td>Email/password login, password reset</td></tr>
+<tr><td>Identity</td><td>Managed Email/Password authentication</td><td>Verifies the administrator</td></tr>
+<tr><td>Content store</td><td>Managed document database, free plan</td><td>All editable content and bookkeeping</td></tr>
+<tr><td>Renderers</td><td>Node.js ES modules, one per content type</td><td>Record to exact HTML</td></tr>
+<tr><td>Regenerator</td><td>Node.js script</td><td>Replaces marked regions of the page</td></tr>
+<tr><td>Derived files</td><td>Python script</td><td>RSS feed and per-article share pages</td></tr>
+<tr><td>Runner</td><td>GitHub Actions workflow</td><td>Runs the pipeline and commits</td></tr>
+</table></div>
+
+<h2>3. Authentication</h2>
+<h3>3.1 Identity provider</h3>
+<p>Identity is delegated to a managed service. The site&rsquo;s code never handles, stores or hashes passwords; the service verifies credentials and returns a signed identity token that the SDK keeps in the browser and refreshes automatically before it expires. Only the Email/Password provider is enabled, there is no registration screen, and exactly one account exists.</p>
+
+<h3>3.2 Sign-in flow</h3>
+<figure>
+<div class="flow" data-flow="login"></div>
+<div class="bar"><i></i></div>
+<div class="desc"></div>
+<button class="ctl" type="button">Pause</button>
+<figcaption>Sign-in and session flow. Click any box to jump to it.</figcaption>
+</figure>
+<script type="application/json" id="d-login">[
+["1","Open sign-in","The visitor opens the sign-in page, which contains no content and no credentials."],
+["2","Enter details","Email and password are typed; a show toggle helps verify input on a phone keyboard."],
+["3","Verify","The SDK sends the credentials over TLS to the identity service, which checks them. Failures return a generic error."],
+["4","Token issued","On success a signed identity token and a refresh mechanism are stored by the SDK in the browser."],
+["5","Redirect","The page redirects to the admin panel."],
+["6","Guard","The panel registers an auth-state listener. With no signed-in user it redirects back and requests no data."],
+["7","Authorised calls","Every database request carries the token; the server-side rules decide whether to allow it."]
+]</script>
+
+<p>Two supporting paths exist: a &ldquo;forgot password&rdquo; action asks the service to email a reset link (the reset happens on the provider&rsquo;s own page), and a sign-out control clears the session.</p>
+<h3>3.3 What the redirect is and is not</h3>
+<p>The guard in step 6 is only a usability measure. The admin page is a public static file; anyone can read its source, and any client-side check can be bypassed. Security therefore does not depend on the page hiding itself. It depends on the database refusing every privileged request that lacks a valid administrator token (Section 4).</p>
+<h3>3.4 The public client configuration</h3>
+<p>The browser SDK needs a small configuration object to locate the project. It identifies the project; it does not grant access. It is intentionally public, as the vendor documents, and its key is restricted in the cloud console to the services in use. No service credential or private key appears in any client file.</p>
+
+<h2>4. Authorization</h2>
+<p>Authorization is enforced by declarative security rules that run on the provider&rsquo;s servers for every request, whichever page or script sent it. The default is denial: a collection not explicitly listed can be neither read nor written. For privileged operations the rules compare the requester&rsquo;s authenticated identifier with one fixed value stored inside the rules.</p>
+<figure>
+<div class="flow" data-flow="authz"></div>
+<div class="bar"><i></i></div>
+<div class="desc"></div>
+<button class="ctl" type="button">Pause</button>
+<figcaption>How the server decides on a request. The same sequence runs for every read and write, whichever page sent it.</figcaption>
+</figure>
+<script type="application/json" id="d-authz">[
+["1","Request arrives","A read or write reaches the database from any client: the public site, the admin panel, or someone using the project configuration from a script."],
+["2","Which collection?","The rules look up the collection path. A path with no matching rule is denied immediately."],
+["3","Public content?","For content collections, a read is allowed for anyone, because the data is public anyway. Writes never skip the next check."],
+["4","Token present?","Any write, and any read of private collections, needs a valid signed identity token. No token means denied."],
+["5","Is it the administrator?","The token&rsquo;s user identifier is compared with the single authorised identifier held inside the rules. A different valid user is still denied."],
+["6","Allowed or denied","Only a match proceeds. The client cannot influence this decision; it runs on the provider&rsquo;s servers."]
+]</script>
+<div class="scroll"><table>
+<caption>Table 3. Access policy by collection.</caption>
+<tr><th>Collection</th><th>Read</th><th>Write</th><th>Purpose</th></tr>
+<tr><td>Field notes, research, labs, projects</td><td>Anyone</td><td>Administrator</td><td>Content that is public anyway</td></tr>
+<tr><td>Publish status</td><td>Administrator</td><td>Administrator</td><td>State of the last run</td></tr>
+<tr><td>Change log</td><td>Administrator</td><td>Administrator</td><td>Audit trail</td></tr>
+<tr><td>Uploads</td><td>Administrator</td><td>Administrator</td><td>Images awaiting publication</td></tr>
+<tr><td>Anything else</td><td>Denied</td><td>Denied</td><td>Default deny</td></tr>
+</table></div>
+<p>Public read access is acceptable because the content is destined for the public site. A &ldquo;hidden&rdquo; entry is therefore a rendering flag, not confidentiality: it stays readable in the database until deleted, so confidential material must never be entered.</p>
+<p>The pipeline&rsquo;s own access is separate. The runner authenticates with a server-side service identity, stored only as an encrypted repository secret and held in memory for the duration of one job. Such identities bypass client rules by design, which is why that credential is never placed in a file, a log line or client code.</p>
+
+
+<figure>
+<div class="sim">
+<div><label for="sc">Collection</label><select id="sc"><option value="pub">Field notes / research / labs / projects</option><option value="pri">Publish status / change log / uploads</option><option value="oth">Any other collection</option></select></div>
+<div><label for="sa">Action</label><select id="sa"><option value="r">Read</option><option value="w">Write</option></select></div>
+<div><label for="sw">Who is asking</label><select id="sw"><option value="v">Visitor, not signed in</option><option value="u">Signed-in user who is not the administrator</option><option value="a">The administrator</option></select></div>
+</div>
+<div id="simout" aria-live="polite"></div>
+<figcaption>Interactive model of the access policy in Table 3. Change the three choices to see the decision the server would make.</figcaption>
+</figure>
+<h2>5. Data model</h2>
+<p>Each content type is a collection of documents with creation and update times and an optional <code>hidden</code> flag. A small set of constrained values (five colours, a fixed list of link types) keeps generated markup consistent with the stylesheet.</p>
+<div class="scroll"><table>
+<caption>Table 4. Principal fields.</caption>
+<tr><th>Collection</th><th>Fields</th></tr>
+<tr><td>Field notes</td><td>title, date, one or two coloured badges, accent colour, body, optional image, tags, findings (label/description pairs), links (type, label, address)</td></tr>
+<tr><td>Research</td><td>title, coloured badge, description, optional link, date</td></tr>
+<tr><td>Labs</td><td>name, active flag, card description, coloured tags, date, subtitle, overview, tools, optional findings summary; the document identifier is the key used by the page&rsquo;s modal logic</td></tr>
+<tr><td>Projects</td><td>name, category tagline and colour, subtitle, description, technology stack, filter code and label, links, date</td></tr>
+<tr><td>Publish status</td><td>status (running, ok, failed), time the data was read, start/finish times, item counts, run link</td></tr>
+<tr><td>Change log</td><td>action (added, edited, deleted, restored), section, title, time</td></tr>
+<tr><td>Uploads</td><td>extension, media type, dimensions, byte size, encoded image, creation time</td></tr>
+</table></div>
+<p>A change is <em>unpublished</em> when its log entry is newer than the time the pipeline last read the database, so the interface can list exactly what the live site lacks without extra bookkeeping. Field-note filter buttons are computed from the union of all tags rather than stored, so renaming a tag changes the filters everywhere. Concurrent edits use last-write-wins; with a single administrator this is sufficient.</p>
+<figure>
+<div class="chart" data-pie='[["Field notes",19,"c1"],["Research",12,"c2"],["Labs",6,"c3"],["Projects",6,"c4"]]' data-unit="items"></div>
+<figcaption>Content imported into the database, by collection (43 entries in total). Hover a legend row to highlight its slice.</figcaption>
+</figure>
+
+<h2>6. The admin interface</h2>
+<h3>6.1 Editing</h3>
+<p>The panel is one HTML file with styles, markup and a module script. Each section has a list view and a full-screen editor with a persistent save/cancel bar. Lists support search, newest/oldest ordering, duplication, hide/show, delete with a time-limited undo, and a one-click JSON backup. Keyboard shortcuts cover save, cancel and a command palette. On narrow screens the side rail becomes a bottom bar.</p>
+<h3>6.2 Safety features</h3>
+<ul>
+<li><strong>Draft autosave</strong> to browser local storage, with a restore/discard prompt on the next visit; protects against accidental tab closure on mobile.</li>
+<li><strong>Unsaved-changes guard</strong> before leaving a modified form.</li>
+<li><strong>Status bar</strong> with the unpublished count and list, last publish time, and last run result with a log link.</li>
+<li><strong>Live preview</strong> using the very renderer modules the pipeline uses, inside an isolated frame with the site&rsquo;s stylesheet, so the preview equals the published output.</li>
+</ul>
+<h3>6.3 Image upload without file storage</h3>
+<p>The browser scales a chosen photo to roughly 1600 pixels on its longest edge and encodes it as WebP, tuning quality to stay under about 700 kilobytes so the record fits the database&rsquo;s per-document limit. The record is saved to the uploads collection. At publish time the pipeline decodes it and writes an ordinary image file into the repository; pages reference that file by path, so visitors never touch the database for images. An external image address may still be typed instead.</p>
+<figure>
+<div data-bars='[["Photo after resize (WebP)",700,"c1"],["Same photo as encoded text (about 4/3 larger)",933,"c3"]]' data-max="1100" data-limit="1024" data-unit="KB"></div>
+<figcaption>Why photos are capped near 700 KB: encoding binary data as text adds about one third, and the result must stay below the database&rsquo;s roughly 1 MiB per-document limit (marked by the vertical line at 1024 KB).</figcaption>
+</figure>
+<h3>6.4 Installable app</h3>
+<p>A web manifest and icons make the panel installable on a phone. The service worker exists only for installability and deliberately performs no caching, so the administrator never sees stale code.</p>
+
+<h2>7. The publishing pipeline</h2>
+<p>Publishing is a workflow that runs only on manual dispatch. No push, schedule or database event can start it, so every public change is a deliberate act and a mistaken or malicious edit cannot silently go live.</p>
+
+<figure>
+<div class="flow" data-flow="publish"></div>
+<div class="bar"><i></i></div>
+<div class="desc"></div>
+<button class="ctl" type="button">Pause</button>
+<figcaption>The publish workflow, stage by stage.</figcaption>
+</figure>
+<script type="application/json" id="d-publish">[
+["1","Check out","The runner fetches the repository, installs a pinned Node.js, and installs dependencies from a lock file with a clean, reproducible install."],
+["2","Mark started","A status record is set to running with the start time, so the admin panel can show progress."],
+["3","Regenerate","Each collection is read with the service identity. Hidden entries are dropped, the rest are sorted and rendered, and the output replaces the matching region of the page. Regions are found by element identifier or, for the lab data object, by a pair of marker comments."],
+["4","Guard","If any collection returns zero items the run aborts rather than erasing that section, unless an explicit override is given."],
+["5","Sync images","Referenced uploads are decoded and written as image files into the repository."],
+["6","Detect changes","If nothing differs from the committed files, the run ends without a commit."],
+["7","Derived files","The Python generator builds the RSS feed and one share page per article, with relative image paths made absolute for social previews."],
+["8","Commit","Only the intended paths (page, feed, share pages, images) are committed to main using the workflow&rsquo;s built-in identity."],
+["9","Mark result","A final step records success with item counts and a run link; a separate step that runs only on failure records failure."]
+]</script>
+
+<h3>7.1 Why derived files are built in the same run</h3>
+<p>Commits pushed by the workflow&rsquo;s built-in identity deliberately do not trigger other workflows, a platform safeguard against loops. A separate derived-files workflow would never fire after a publish, so the Python step runs inside the publish workflow. The original workflow still fires on human pushes, which covers hand edits.</p>
+<h3>7.2 Determinism, rollback and observability</h3>
+<p>Rendering is a pure function of the record and ordering is explicit, so unchanged data yields no diff and no commit. Every publish is an ordinary Git commit, so any bad publish can be inspected and reverted with standard tools, and the database still holds the source records. Each run has a log, and its outcome is mirrored into the status record that the panel displays.</p>
+<h3>7.3 Local dry run</h3>
+<p>The regenerator accepts a local JSON file in place of the database, so the whole transformation can be exercised offline against a copy of the data and the page before any real run.</p>
+
+<h2>8. From a normal Git push to a live site</h2>
+<p>This section describes the life of a change under the standard Git workflow, which is how this system itself was delivered.</p>
+<figure>
+<div class="flow" data-flow="push"></div>
+<div class="bar"><i></i></div>
+<div class="desc"></div>
+<button class="ctl" type="button">Pause</button>
+<figcaption>A change travelling from a laptop to a visitor&rsquo;s browser.</figcaption>
+</figure>
+<script type="application/json" id="d-push">[
+["1","Clone","The repository is cloned fresh; work is done on copies so the working tree stays clean."],
+["2","Edit","Files are created or modified: admin page, sign-in page, renderers, scripts, workflow definitions, manifest and icons."],
+["3","Test","Static files are served locally and driven by a headless browser; scripts run against sample data (Section 10)."],
+["4","Push","The change is committed and pushed to main. When the web upload interface is used, hidden folders such as the workflow directory are uploaded from inside that folder because drag-and-drop often skips them."],
+["5","Pages build","The host detects the new commit and deploys the static files, normally within a minute or two."],
+["6","Verify","The repository is cloned again and each file compared byte-for-byte with the delivered version; the live pages are then opened."],
+["7","Run workflow","From then on, routine content changes need only an edit in the panel and one press of Run workflow."]
+]</script>
+<p>Two consequences deserve mention. First, the live preview imports renderer modules as static files, so the host must serve the <code>.mjs</code> extension with a JavaScript media type. Second, because the repository is public, every committed file, including scripts and workflow definitions, is world-readable; the design assumes this and keeps nothing sensitive in the repository.</p>
+
+<h2>9. Security analysis</h2>
+<h3>9.1 Secret handling principles</h3>
+<ul>
+<li>The one high-privilege credential is a service identity for the database, stored only as an encrypted repository secret, exposed to a single step at run time, and never written to the repository, logs or client code.</li>
+<li>No repository write token exists in the browser. The panel cannot push to Git; it can only change records the administrator is authorised to change.</li>
+<li>Downloaded key files, if ever present on a local machine, are kept outside the repository tree and the ignore file excludes dependency folders.</li>
+<li>The public client configuration contains no secret, and its key is restricted to the services in use.</li>
+</ul>
+<h3>9.2 Threats and mitigations</h3>
+<div class="scroll"><table>
+<caption>Table 5. Threat analysis.</caption>
+<tr><th>Threat</th><th>Mitigation</th></tr>
+<tr><td>Visitor reads admin page source</td><td>Source discloses no secret; privilege is enforced server-side</td></tr>
+<tr><td>Unauthenticated write to content</td><td>Rules require the administrator identity; default deny elsewhere</td></tr>
+<tr><td>Password guessing</td><td>Managed identity service handles credential checking; the site never stores passwords; a strong unique password is used</td></tr>
+<tr><td>Extra account created</td><td>No sign-up interface, and rules authorise one specific identity, so an extra account would still be refused</td></tr>
+<tr><td>Accidental data loss in editor</td><td>Undo, draft autosave, unsaved-changes guard, JSON backup</td></tr>
+<tr><td>Pipeline wiping a section</td><td>Empty-section guard with explicit override</td></tr>
+<tr><td>Unwanted automatic publishing</td><td>Manual-dispatch workflow only</td></tr>
+<tr><td>Credential exposure in CI logs</td><td>Secret used inside one step; scripts never print it</td></tr>
+<tr><td>Malicious markup in content</td><td>Only the authenticated administrator can author content, which bounds the risk to that account&rsquo;s security</td></tr>
+</table></div>
+<h3>9.3 Residual risks</h3>
+<div class="note">The system&rsquo;s security rests on two accounts: the administrator account and the repository owner&rsquo;s account. Compromise of the first allows content edits (not code commits); compromise of the second allows changes to code and secrets. Both should use strong unique passwords and multi-factor authentication where offered.</div>
+<p>Because the pipeline publishes whatever the database contains, content entered through a compromised administrator account would be published at the next run, which is why that run remains a human decision and why the status bar lists unpublished changes before publishing.</p>
+
+<h2>10. Testing method</h2>
+<ul>
+<li><strong>Migration check.</strong> Existing content (19 notes, 12 research items, 6 labs, 6 projects) was imported once, using a dry-run mode that reports what would be written first.</li>
+<li><strong>Round-trip rendering.</strong> The regenerator ran locally against sample data and the output was compared with the original page to confirm markup matched per card type.</li>
+<li><strong>Browser tests.</strong> A headless Chromium loaded the admin and sign-in pages with authentication and database modules stubbed, exercising forms, lists, preview and navigation offline.</li>
+<li><strong>Unit tests.</strong> Small DOM-emulation tests covered renderers and helpers.</li>
+<li><strong>Delivery verification.</strong> After each upload, a fresh clone was compared byte-for-byte with the delivered files.</li>
+<li><strong>Pipeline validation.</strong> The workflow ran first on a throwaway branch and then on main, with success shown in the panel&rsquo;s status bar.</li>
+</ul>
+
+<h2>11. Limitations and future work</h2>
+<ul>
+<li>Images stored as encoded data are bounded by the document size limit and suit occasional photos, not media libraries.</li>
+<li>Content is publicly readable before publication, so the system is unsuitable for confidential drafts.</li>
+<li>Publishing is manual by design; an automatic mode would trade the explicit-approval guarantee for convenience.</li>
+<li>There is no per-entry version history yet; backups are whole-database exports.</li>
+<li>Planned: history and restore, tag rename/merge, pinning, bulk actions, limited Markdown, a link checker, and editing for the remaining page sections.</li>
+<li>Only one administrator is supported.</li>
+</ul>
+
+<h2>12. Implementation summary</h2>
+<p>For orientation, the 24 implemented capabilities fall into four groups. The classification is the author&rsquo;s own and is given only to show where the effort went: editing convenience is the largest group, but a combined 11 items serve safety, recovery and security.</p>
+<figure>
+<div class="chart" data-pie='[["Editing and content",8,"c1"],["Safety and recovery",6,"c2"],["Security",5,"c3"],["Delivery and tooling",5,"c4"]]' data-unit="features"></div>
+<figcaption>Implemented capabilities by category (24 in total).</figcaption>
+</figure>
+<div class="scroll"><table>
+<caption>Table 6. What each category contains.</caption>
+<tr><th>Category</th><th>Capabilities</th></tr>
+<tr><td>Editing and content</td><td>search, ordering, duplicate, hide/show, undo delete, live preview, photo upload, command palette</td></tr>
+<tr><td>Safety and recovery</td><td>draft autosave, unsaved-changes guard, JSON backup, empty-section guard, change log, status bar</td></tr>
+<tr><td>Security</td><td>managed single-admin login, default-deny rules, secrets only in CI, manual-only publishing, restricted client key</td></tr>
+<tr><td>Delivery and tooling</td><td>per-type renderers, region regenerator, RSS and share pages, installable app, local dry run</td></tr>
+</table></div>
+
+<h2>13. Conclusion</h2>
+<p>A static site can gain a practical, phone-friendly editing experience without losing its security properties or incurring hosting cost. The key decisions were to delegate identity to a managed service, enforce authorization in server-side rules rather than page code, confine every privileged credential to the CI runner, keep the browser unable to touch the repository, and require a deliberate manual run to publish. The public site stays fully static, and routine updates reduce to editing a form and pressing one button.</p>
+
+
+
+<h2 id="cite">How to cite</h2>
+<pre id="citetxt">Jishnu EC. "A Serverless, Git-Backed Content Management Architecture for a Static Portfolio."
+December 2026. https://jishnuec.github.io/architecture-paper.html</pre>
+<button class="ctl" type="button" id="citebtn">Copy citation</button>
+
+<h2>Appendix A. Glossary</h2>
+<div class="scroll"><table>
+<tr><th>Term</th><th>Meaning here</th></tr>
+<tr><td>Static site</td><td>A site made only of pre-built files; no code runs on the server per request.</td></tr>
+<tr><td>Security rules</td><td>Server-side policy that allows or denies each database request.</td></tr>
+<tr><td>Identity token</td><td>A short-lived signed proof of who is signed in, attached to each request.</td></tr>
+<tr><td>Service identity</td><td>A server-side credential used by automation; it bypasses client rules and must stay secret.</td></tr>
+<tr><td>Workflow dispatch</td><td>Starting a CI workflow by hand rather than by an event.</td></tr>
+<tr><td>Marker region</td><td>A labelled part of the page that the generator is allowed to replace.</td></tr>
+<tr><td>Idempotent</td><td>Running again with the same input produces the same output and no new change.</td></tr>
+</table></div>
+
+<h2>Appendix B. Pre-publish checklist</h2>
+<ol>
+<li>Open the panel and read the unpublished-changes list in the status bar.</li>
+<li>Preview any entry edited today; confirm images, links and colours.</li>
+<li>Confirm no hidden entry is meant to be visible, and no visible entry is meant to be hidden.</li>
+<li>Start the workflow from the repository&rsquo;s Actions page on the main branch.</li>
+<li>Wait for the green result; the status bar then reports the site as up to date with item counts.</li>
+<li>Open the live page and one share page to confirm the result.</li>
+<li>If anything is wrong, fix the entry and run again, or revert the publish commit.</li>
+</ol>
+
+
+<h2>Appendix D. Development timeline</h2>
+<p>The system was built in five phases. Each phase produced something usable and was verified before the next began.</p>
+<div class="tl">
+<div><b>Phase 1. Foundation</b>Managed login and database were chosen, the single-administrator account created, and default-deny rules written before any content was stored.</div>
+<div><b>Phase 2. Content model and migration</b>Four collections were defined, a renderer written for each, and the 43 existing entries imported once with a dry run first.</div>
+<div><b>Phase 3. Publishing pipeline</b>The region regenerator, empty-section guard, image sync, derived files and the manual workflow with a status record were added and run on a test branch.</div>
+<div><b>Phase 4. Admin experience</b>Full-screen editors, live preview, draft autosave, photo upload, status bar, undo, backup and the installable phone layout were built and themed to match the site.</div>
+<div><b>Phase 5. Hardening and documentation</b>Key restrictions, rule review, byte-for-byte delivery checks, the first production run and this paper.</div>
+</div>
+
+<h2 id="faq">Appendix C. Frequently asked questions</h2>
+<div class="faqtools"><input id="faqs" type="search" placeholder="Search questions" aria-label="Search questions"><button class="ctl" type="button" id="faqall">Expand all</button></div>
+<div id="faq-list">
+<details class="qa"><summary>Why not publish automatically on every save?</summary><div class="ans"><p>Saving is cheap and mistakes are easy on a phone. A manual run gives a review point, so a bad edit never reaches visitors by accident.</p></div></details>
+<details class="qa"><summary>Is the public configuration object a secret?</summary><div class="ans"><p>No. It only locates the project and grants nothing by itself; the security rules decide access. Its key is still restricted in the cloud console as an extra layer.</p></div></details>
+<details class="qa"><summary>What if the administrator password is forgotten?</summary><div class="ans"><p>The sign-in page can send a reset email to the registered address. The reset is completed on the identity provider&rsquo;s own page.</p></div></details>
+<details class="qa"><summary>What if the site host has an outage?</summary><div class="ans"><p>Content lives in the database and in Git history, so nothing is lost. The next successful deploy restores the site.</p></div></details>
+<details class="qa"><summary>Can a visitor change content by reading the source?</summary><div class="ans"><p>No. The source reveals no credential, and every write is checked on the server against the administrator identity.</p></div></details>
+<details class="qa"><summary>Does &ldquo;hidden&rdquo; mean private?</summary><div class="ans"><p>No. Hidden only removes an entry from the generated page. Content collections are publicly readable, so never enter confidential material.</p></div></details>
+<details class="qa"><summary>How do I undo a bad publish?</summary><div class="ans"><p>Every publish is an ordinary Git commit, so it can be reverted. You can also fix the entry in the panel and run the workflow again.</p></div></details>
+<details class="qa"><summary>Why are images stored in the database?</summary><div class="ans"><p>The free plan has no file storage. Images are kept as compressed text records and turned into normal image files at publish time, so visitors never read the database for pictures.</p></div></details>
+<details class="qa"><summary>Why can&rsquo;t the admin panel publish by itself?</summary><div class="ans"><p>Publishing needs permission to write to the repository. Giving the browser such a token would expose it to every visitor, so only the CI runner holds privileged access.</p></div></details>
+<details class="qa"><summary>Can a second administrator be added?</summary><div class="ans"><p>Not in the current design. The rules authorise one identity. Multiple roles would need a rules redesign and are listed as future work.</p></div></details>
+<details class="qa"><summary>Why a static site and not a dynamic one?</summary><div class="ans"><p>Static files have almost no server-side attack surface, cost nothing to host, and load fast. The admin system adds editing convenience without changing that.</p></div></details>
+<details class="qa"><summary>Does the live preview match the published page?</summary><div class="ans"><p>Yes. The preview uses the same renderer modules and stylesheet as the pipeline, so the preview and the published output are produced by the same code.</p></div></details>
+</div>
+<p id="faqnone" style="display:none;color:var(--mute)">No question matches your search.</p>
+</article>
+<button id="top" type="button">&uarr; Top</button>
+<script>
+(function(){
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function mk(t,a){var e=document.createElementNS('http://www.w3.org/2000/svg',t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+var io=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target._go();io.unobserve(x.target);}});},{threshold:.3}):null;
+function onView(el,f){el._go=f;if(io&&!reduce)io.observe(el);else f();}
+document.querySelectorAll('[data-pie]').forEach(function(box){
+  var d=JSON.parse(box.dataset.pie),tot=d.reduce(function(a,x){return a+x[1];},0),off=0,sl=[];
+  var svg=mk('svg',{viewBox:'0 0 100 100','class':'pie',role:'img','aria-label':'Pie chart'});
+  var g=mk('g',{transform:'rotate(-90 50 50)'});svg.appendChild(g);
+  var ul=document.createElement('ul');ul.className='leg';
+  d.forEach(function(x,n){
+    var pct=x[1]/tot*100;
+    var c=mk('circle',{cx:50,cy:50,r:25,pathLength:100,stroke:'var(--'+x[2]+')','stroke-dasharray':'0 100','stroke-dashoffset':-off});
+    g.appendChild(c);sl.push([c,pct]);off+=pct;
+    var li=document.createElement('li');
+    li.innerHTML='<i style="background:var(--'+x[2]+')"></i>'+x[0]+'<span>'+x[1]+' '+box.dataset.unit+' ('+Math.round(pct)+'%)</span>';
+    li.addEventListener('mouseenter',function(){sl.forEach(function(s,k){s[0].style.opacity=k===n?1:.3;});});
+    li.addEventListener('mouseleave',function(){sl.forEach(function(s){s[0].style.opacity=1;});});
+    ul.appendChild(li);
+  });
+  box.appendChild(svg);box.appendChild(ul);
+  onView(box,function(){sl.forEach(function(s){s[0].setAttribute('stroke-dasharray',s[1]+' '+(100-s[1]));});});
+});
+document.querySelectorAll('[data-bars]').forEach(function(box){
+  var d=JSON.parse(box.dataset.bars),mx=+box.dataset.max,lim=+box.dataset.limit,u=box.dataset.unit,fills=[];
+  d.forEach(function(x){
+    var r=document.createElement('div');r.className='brow';
+    r.innerHTML='<div>'+x[0]+'</div><div class="btr"><i style="background:var(--'+x[2]+')"></i><span class="lim" style="left:'+(lim/mx*100)+'%"></span></div><div>'+x[1]+' '+u+'</div>';
+    box.appendChild(r);fills.push([r.querySelector('i'),x[1]/mx*100]);
+  });
+  onView(box,function(){fills.forEach(function(f){f[0].style.width=f[1]+'%';});});
+});
+
+document.querySelectorAll('.flow').forEach(function(box){
+  var d=JSON.parse(document.getElementById('d-'+box.dataset.flow).textContent);
+  var fig=box.parentNode,bar=fig.querySelector('.bar i'),desc=fig.querySelector('.desc'),btn=fig.querySelector('.ctl');
+  var i=0,timer=null,playing=!reduce;
+  d.forEach(function(s,n){
+    var b=document.createElement('button');b.type='button';b.className='st';
+    b.innerHTML='<b>Step '+s[0]+'</b>'+s[1];
+    b.addEventListener('click',function(){show(n);});
+    box.appendChild(b);
+  });
+  var els=box.querySelectorAll('.st');
+  function show(n){
+    i=n;
+    els.forEach(function(e,k){e.classList.toggle('on',k===n);e.classList.toggle('done',k<n);});
+    desc.innerHTML=d[n][2];
+    bar.style.width=((n+1)/d.length*100)+'%';
+  }
+  function tick(){show((i+1)%d.length);}
+  function sync(){
+    clearInterval(timer);
+    if(playing)timer=setInterval(tick,3200);
+    btn.textContent=playing?'Pause':'Play';
+  }
+  btn.addEventListener('click',function(){playing=!playing;sync();});
+  show(0);sync();
+});
+})();
+</script>
+<script>
+(function(){
+var hs=document.querySelectorAll('article h2'),items='';
+hs.forEach(function(h,n){if(!h.id)h.id='s'+n;items+='<li><a href="#'+h.id+'">'+h.textContent.replace(/^\d+\.\s*/,'')+'</a></li>';});
+var t=document.createElement('details');t.className='toc';t.open=true;t.innerHTML='<summary>Contents</summary><ol>'+items+'</ol>';
+var ab=document.querySelector('.abstract');ab.parentNode.insertBefore(t,ab.nextSibling);
+var bp=document.getElementById('bp'),tp=document.getElementById('top');
+function sc(){var h=document.documentElement,m=h.scrollHeight-h.clientHeight;bp.style.width=(m>0?h.scrollTop/m*100:0)+'%';tp.classList.toggle('show',h.scrollTop>600);}
+addEventListener('scroll',sc,{passive:true});sc();
+tp.addEventListener('click',function(){scrollTo({top:0});});
+var qs=[].slice.call(document.querySelectorAll('.qa')),inp=document.getElementById('faqs'),all=document.getElementById('faqall'),none=document.getElementById('faqnone');
+inp.addEventListener('input',function(){var v=inp.value.trim().toLowerCase(),c=0;qs.forEach(function(q){var ok=!v||q.textContent.toLowerCase().indexOf(v)>-1;q.style.display=ok?'':'none';if(ok)c++;if(v&&ok)q.open=true;});none.style.display=c?'none':'block';});
+all.addEventListener('click',function(){var open=all.textContent==='Expand all';qs.forEach(function(q){q.open=open;});all.textContent=open?'Collapse all':'Expand all';});
+})();
+</script>
+<script>
+(function(){
+var root=document.documentElement,th=document.getElementById('theme');
+function cur(){return root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}
+th.addEventListener('click',function(){root.dataset.theme=cur()==='dark'?'light':'dark';});
+var w=document.querySelector('article').textContent.split(/\s+/).length;
+document.getElementById('rt').textContent='about '+Math.max(1,Math.round(w/200))+' min read';
+var sc=document.getElementById('sc'),sa=document.getElementById('sa'),sw=document.getElementById('sw'),o=document.getElementById('simout');
+function sim(){
+  var c=sc.value,a=sa.value,x=sw.value,ok,why;
+  if(c==='oth'){ok=false;why='No rule matches this collection, so the default is deny, for everyone including the administrator.';}
+  else if(c==='pub'&&a==='r'){ok=true;why='Content collections are publicly readable because the content is public on the website anyway.';}
+  else if(x==='a'){ok=true;why='The signed identity token matches the single authorised administrator identifier.';}
+  else if(x==='v'){ok=false;why='There is no identity token. Writes and private reads need a signed-in administrator.';}
+  else{ok=false;why='The token is valid but belongs to a different user. The rules authorise only one identity.';}
+  o.className=ok?'ok':'no';
+  o.innerHTML='<b>'+(ok?'ALLOWED':'DENIED')+'</b><br>'+why;
+}
+[sc,sa,sw].forEach(function(e){e.addEventListener('change',sim);});sim();
+var tl=document.querySelectorAll('.tl>div');
+if('IntersectionObserver' in window){var io2=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io2.unobserve(e.target);}});},{threshold:.3});tl.forEach(function(e,i){e.style.transitionDelay=(i*0.08)+'s';io2.observe(e);});}else{tl.forEach(function(e){e.classList.add('in');});}
+var cb=document.getElementById('citebtn');
+cb.addEventListener('click',function(){var t=document.getElementById('citetxt').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){cb.textContent='Copied';},function(){cb.textContent='Select the text and copy';});setTimeout(function(){cb.textContent='Copy citation';},2000);});
+addEventListener('beforeprint',function(){document.querySelectorAll('details').forEach(function(d){d.open=true;});});
+})();
+</script>
+</body>
+</html>
