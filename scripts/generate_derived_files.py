@@ -161,7 +161,7 @@ def emit(prefix, items, desc_key):
         # generic branded image (whose exact 1200x630 dimensions we can safely declare)
         img = e.get("image") or ""
         if img:
-            image_url = img
+            image_url = img if img.startswith(("http://", "https://")) else SITE + img.lstrip("/")
             dims = ""
         else:
             image_url = f"{SITE}og-image.png"

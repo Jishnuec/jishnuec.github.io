@@ -125,6 +125,8 @@ async function main() {
     throw new Error(INDEX_PATH + ' not found in the current directory — run this from the repo root.');
   }
 
+  const readAt = new Date().toISOString(); // changes made after this moment are not in this run
+  const counts = {};
   const collectionNames = SECTIONS.map(s => s.collection);
   const dataByCollection = await fetchAllCollections(collectionNames);
 
@@ -133,8 +135,10 @@ async function main() {
   const summary = [];
 
   for (const section of SECTIONS) {
-    const items = dataByCollection[section.collection] || [];
-    console.log('Fetched ' + items.length + ' ' + section.name + ' item(s).');
+    const all = dataByCollection[section.collection] || [];
+    const items = all.filter(i => !i.hidden); // entries you hid in the admin stay off the site
+    counts[section.collection] = items.length;
+    console.log('Fetched ' + all.length + ' ' + section.name + ' item(s)' + (all.length !== items.length ? ' (' + (all.length - items.length) + ' hidden)' : '') + '.');
     if (!items.length && !process.argv.includes('--allow-empty')) {
       throw new Error('Firestore returned 0 ' + section.name + ' entries, so nothing was changed. '
         + 'Run the one-time import first. (Pass --allow-empty only if you really want that section empty.)');
@@ -147,6 +151,9 @@ async function main() {
     }
     summary.push(section.name + ': ' + items.length);
   }
+
+  // Remembered for the "Record publish time" workflow step (not committed).
+  if (!process.argv.includes('--local')) writeFileSync('publish-info.json', JSON.stringify({ readAt, counts }));
 
   if (html === original) {
     console.log('No changes — rendered output is identical to what is already on disk.');
