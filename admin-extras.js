@@ -14,6 +14,18 @@ function init(api) {
   const toDate = v => (v && typeof v.toDate === 'function') ? v.toDate() : (v instanceof Date ? v : null);
   const loaded = {};
 
+  // In-page confirm box (the browser's own confirm() can be blocked on phones, which looks like "nothing happens").
+  function ask(msg) {
+    return new Promise(res => {
+      const o = document.createElement('div');
+      o.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:1rem';
+      o.innerHTML = '<div style="background:var(--bg2);border:1px solid var(--g);padding:1.2rem;max-width:26rem;width:100%"><p style="margin:0 0 1rem;line-height:1.55;overflow-wrap:anywhere"></p><div class="x-row" style="justify-content:flex-end"><button type="button" class="btn-outline" data-a="0">Cancel</button><button type="button" class="btn-primary" data-a="1">OK</button></div></div>';
+      o.querySelector('p').textContent = msg;
+      o.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b || e.target === o) { o.remove(); res(!!b && b.dataset.a === '1'); } });
+      document.body.appendChild(o); o.querySelector('[data-a="1"]').focus();
+    });
+  }
+
   // ---------- small DOM helpers ----------
   const tpl = (title, head, body) =>
     '<div class="tcard"><div class="tbar"><div class="tdots"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div><span class="ttitle">' + title + '</span></div>'
@@ -128,8 +140,8 @@ function init(api) {
     + '<div class="tbody"><div class="msg err" id="xErr"></div><div id="xFields"></div><div class="formfoot"><button type="button" class="btn-primary" id="xSave">Save</button><button type="button" class="btn-outline" id="xCancel">Cancel</button></div></div>';
   document.body.appendChild(sheet);
   let cur = null, dirty = false;
-  const closeSheet = force => {
-    if (!force && dirty && !confirm('Discard your unsaved changes?')) return;
+  const closeSheet = async force => {
+    if (!force && dirty && !(await ask('Discard your unsaved changes?'))) return;
     sheet.style.display = 'none'; document.body.style.overflow = ''; cur = null; dirty = false;
   };
   sheet.addEventListener('input', () => { dirty = true; });
@@ -278,9 +290,10 @@ function init(api) {
         await saveRevision(ref, 'edited'); await updateDocRaw(ref, { hidden: !it.hidden, updatedAt: serverTimestamp() });
         await logChange('edited', S.col, it[S.titleKey]); toast(it.hidden ? 'Visible again after you publish' : 'Hidden after you publish'); loadSection(S);
       }));
-      row.querySelector('.x-del').addEventListener('click', ev => {
-        if (!confirm('Delete "' + (it[S.titleKey] || '') + '"? You can restore it from History.')) return;
-        guard(ev.currentTarget, async () => {
+      row.querySelector('.x-del').addEventListener('click', async ev => {
+        const btn = ev.currentTarget;
+        if (!(await ask('Delete "' + (it[S.titleKey] || '') + '"? You can restore it from History.'))) return;
+        guard(btn, async () => {
           const ref = doc(db, S.col, it.id);
           await saveRevision(ref, 'deleted'); await deleteDocRaw(ref);
           await logChange('deleted', S.col, it[S.titleKey]); toast('Deleted. Publish to remove it from the site.'); loadSection(S);
@@ -347,7 +360,7 @@ function init(api) {
   }
   g('histChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { histFilter = b.dataset.c; renderHistory(); } });
   async function restoreRevision(rev, btn) {
-    if (!confirm('Restore "' + (rev.title || rev.docId) + '" to this earlier version? What is there now is kept in History too.')) return;
+    if (!(await ask('Restore "' + (rev.title || rev.docId) + '" to this earlier version? What is there now is kept in History too.'))) return;
     btn.disabled = true;
     try {
       const ref = doc(db, rev.section, rev.docId);
@@ -395,7 +408,7 @@ function init(api) {
     const exists = !del && tagDocs.some(d => (d[field] || []).some(t => tagName(tagScope, t) === newN));
     const msg = del ? 'Remove "' + oldN + '" from ' + hit.length + ' entr' + (hit.length === 1 ? 'y' : 'ies') + '?'
       : (exists ? 'Merge "' + oldN + '" into the existing "' + newN + '"' : 'Rename "' + oldN + '" to "' + newN + '"') + ' in ' + hit.length + ' entr' + (hit.length === 1 ? 'y' : 'ies') + '?';
-    if (!confirm(msg)) return;
+    if (!(await ask(msg))) return;
     b.disabled = true;
     try {
       for (const d of hit) {
@@ -472,7 +485,7 @@ function init(api) {
     const b = e.target.closest('[data-r]'); if (!b || !restorePlan) return;
     const replace = b.dataset.r === 'all';
     const count = restorePlan.reduce((n, p) => n + p.nNew + (replace ? p.nDiff : 0), 0);
-    if (!confirm((replace ? 'Add missing entries and replace different ones: ' : 'Add missing entries: ') + count + ' in total. Continue?')) return;
+    if (!(await ask((replace ? 'Add missing entries and replace different ones: ' : 'Add missing entries: ') + count + ' in total. Continue?'))) return;
     g('xRestoreOut').querySelectorAll('button').forEach(x => x.disabled = true);
     let done = 0;
     try {
@@ -515,7 +528,7 @@ function init(api) {
     if (act === 'all') { if (t) t.querySelectorAll('.note-row').forEach(r => { if (r.style.display !== 'none') { const c = r.querySelector('.sel-box'); if (c) c.checked = true; } }); updateBar(); return; }
     if (!items.length) return;
     const [col, , key, reload] = DUP[t.id];
-    if (act === 'del' && !confirm('Delete ' + items.length + ' entr' + (items.length === 1 ? 'y' : 'ies') + '? You can restore them from History.')) return;
+    if (act === 'del' && !(await ask('Delete ' + items.length + ' entr' + (items.length === 1 ? 'y' : 'ies') + '? You can restore them from History.'))) return;
     bar.querySelectorAll('button').forEach(x => x.disabled = true);
     const patch = { hide: { hidden: true }, show: { hidden: false }, pin: { pinned: true }, unpin: { pinned: false } }[act];
     let n = 0;
