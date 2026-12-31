@@ -268,16 +268,23 @@ function init(api) {
     list.querySelectorAll('.note-row').forEach(row => {
       const it = items[Number(row.dataset.i)];
       row.querySelector('.x-edit').addEventListener('click', () => openSheet(S, it));
-      row.querySelector('.x-hide').addEventListener('click', async () => {
+      const guard = async (btn, fn) => {
+        btn.disabled = true;
+        try { await fn(); }
+        catch (e) { console.error(e); toast('Failed: ' + ((e && (e.code || e.message)) || 'unknown error'), true); btn.disabled = false; }
+      };
+      row.querySelector('.x-hide').addEventListener('click', ev => guard(ev.currentTarget, async () => {
         const ref = doc(db, S.col, it.id);
         await saveRevision(ref, 'edited'); await updateDocRaw(ref, { hidden: !it.hidden, updatedAt: serverTimestamp() });
         await logChange('edited', S.col, it[S.titleKey]); toast(it.hidden ? 'Visible again after you publish' : 'Hidden after you publish'); loadSection(S);
-      });
-      row.querySelector('.x-del').addEventListener('click', async () => {
+      }));
+      row.querySelector('.x-del').addEventListener('click', ev => {
         if (!confirm('Delete "' + (it[S.titleKey] || '') + '"? You can restore it from History.')) return;
-        const ref = doc(db, S.col, it.id);
-        await saveRevision(ref, 'deleted'); await deleteDocRaw(ref);
-        await logChange('deleted', S.col, it[S.titleKey]); toast('Deleted. Restore it from History if needed.'); loadSection(S);
+        guard(ev.currentTarget, async () => {
+          const ref = doc(db, S.col, it.id);
+          await saveRevision(ref, 'deleted'); await deleteDocRaw(ref);
+          await logChange('deleted', S.col, it[S.titleKey]); toast('Deleted. Publish to remove it from the site.'); loadSection(S);
+        });
       });
     });
   }
