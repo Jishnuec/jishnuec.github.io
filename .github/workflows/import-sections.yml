@@ -1,0 +1,22 @@
+name: Import Page Sections
+
+# Run ONCE (Actions tab, Run workflow). Copies the Education, Skills, Profiles, About and
+# Contact sections that are currently written by hand in index.html into Firestore so you can
+# edit them in the admin. Sections that already have entries are skipped, so a second run is harmless.
+on:
+  workflow_dispatch:
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Import sections
+        run: node scripts/migrate-sections.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

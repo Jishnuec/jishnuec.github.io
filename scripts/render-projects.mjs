@@ -9,6 +9,8 @@
 // techStack[], filterCode, filterLabel, links[{type,label,url}], date.
 
 // Link type -> color (same convention as Field Notes). github, view-x and custom get no color.
+import { md, byPinThenDate, PIN_MARK } from './lib-text.mjs';
+
 const LINK_COLOR = {
   writeup: 'cyan',
   'live-app': 'amber',
@@ -46,11 +48,12 @@ function renderLink(l) {
 export function renderCard(p) {
   const v = TAGLINE_VAR[p.taglineColor];
   const tagStyle = v ? ' style="color:var(--' + v + ')"' : '';
-  let html = '<div class="pcard rv" data-ptype="' + esc(p.filterCode) + '" data-date="' + esc(p.date) + '">';
+  let html = '<div class="pcard rv" data-ptype="' + esc(p.filterCode) + '" data-date="' + esc(p.date) + '"' + (p.pinned ? ' data-pin="1"' : '') + '>';
+  if (p.pinned) html += PIN_MARK;
   html += '<div class="ptag"' + tagStyle + '>' + esc(p.categoryTagline) + '</div>';
   html += '<div class="pname">' + esc(p.name) + '</div>';
   if (p.subtitle) html += '<div class="pver">' + esc(p.subtitle) + '</div>';
-  html += '<p class="pdesc">' + esc(p.description) + '</p>';
+  html += '<p class="pdesc">' + md(p.description) + '</p>';
   html += '<div class="pstack">' + (p.techStack || []).map(t => '<span class="pstag">' + esc(t) + '</span>').join('') + '</div>';
   html += '<div class="plinks">' + (p.links || []).map(renderLink).join('') + '</div>';
   html += '</div>';
@@ -58,7 +61,7 @@ export function renderCard(p) {
 }
 
 export function renderGrid(projects) {
-  const sorted = [...projects].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const sorted = [...projects].sort(byPinThenDate);
   return sorted.map(renderCard).join('\n');
 }
 

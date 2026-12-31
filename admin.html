@@ -125,14 +125,14 @@ p{font-size:.9rem;color:var(--text2)}
 .back:hover{color:var(--g)}
 
 /* editor: full screen */
-#formCard,#researchFormCard,#labFormCard,#projectFormCard{position:fixed;inset:0;z-index:50;width:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:0;animation:sheet-in .34s var(--ease)}
-:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard)>.tbar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;background:rgba(2,13,2,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);padding:.8rem max(1.25rem,calc((100% - 880px)/2 + 2rem))}
-:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard) .tdots{display:none}
-:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard) .ttitle{font-size:.95rem;letter-spacing:.2em}
-:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard) .ttitle::before{content:'> ';opacity:.6}
-:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard)>.tbody{max-width:880px;margin:1.5rem auto 0;padding:2rem 2rem 0;background:var(--bg2);border:1px solid var(--border2)}
+#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet{position:fixed;inset:0;z-index:50;width:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:0;animation:sheet-in .34s var(--ease)}
+:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet)>.tbar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;background:rgba(2,13,2,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);padding:.8rem max(1.25rem,calc((100% - 880px)/2 + 2rem))}
+:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet) .tdots{display:none}
+:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet) .ttitle{font-size:.95rem;letter-spacing:.2em}
+:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet) .ttitle::before{content:'> ';opacity:.6}
+:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet)>.tbody{max-width:880px;margin:1.5rem auto 0;padding:2rem 2rem 0;background:var(--bg2);border:1px solid var(--border2)}
 .sheet-close{display:none;background:none;border:1px solid var(--border);color:var(--text2);font-size:1.4rem;line-height:1;width:2.6rem;height:2.6rem;transition:all .2s}
-:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard) .sheet-close{display:block}
+:is(#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet) .sheet-close{display:block}
 .sheet-close:hover{border-color:var(--red);color:var(--red)}
 .formfoot{display:flex;gap:.7rem;flex-wrap:wrap;position:sticky;bottom:0;margin:2rem -2rem 0;padding:1rem 2rem;background:rgba(7,26,7,.96);border-top:1px solid var(--border)}
 .formfoot button{min-width:8rem;min-height:3rem}
@@ -224,8 +224,8 @@ input[type=date]{color-scheme:dark}
   .note-row{flex-wrap:wrap}
   .note-row-actions{width:100%}
   .note-row-actions .smallbtn{flex:1;padding:.6rem .3rem}
-  :is(#formCard,#researchFormCard,#labFormCard,#projectFormCard)>.tbody{margin:0;border:0;padding:1.25rem 1rem 0;background:var(--bg)}
-  :is(#formCard,#researchFormCard,#labFormCard,#projectFormCard)>.tbar{padding-left:1rem;padding-right:1rem}
+  :is(#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet)>.tbody{margin:0;border:0;padding:1.25rem 1rem 0;background:var(--bg)}
+  :is(#formCard,#researchFormCard,#labFormCard,#projectFormCard,#xSheet)>.tbar{padding-left:1rem;padding-right:1rem}
   .formfoot{margin:1.5rem -1rem 0;padding:.9rem 1rem}
   .formfoot button{flex:1;min-width:0}
 }
@@ -247,6 +247,46 @@ input[type=date]{color-scheme:dark}
 .pv-frame{display:block;width:100%;height:240px;margin-top:.8rem;border:1px solid var(--border);background:#020d02}
 .upload-row{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin-top:.8rem}
 .upload-info{color:var(--mute);font-size:.8rem}
+
+/* ---- v6 additions: more tabs, pin, bulk select, history, tools ---- */
+.more-btn{display:none}
+.xbtn::before{display:none}
+.xbtn{font-size:.74rem}
+.tab-btn:nth-child(5){--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Ccircle cx='5' cy='12' r='2'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Ccircle cx='19' cy='12' r='2'/%3E%3C/svg%3E")}
+@media (min-width:900px){ .xbtn[data-tab=certs],.xbtn[data-tab=history]{margin-top:.9rem} }
+@media (max-width:899px){
+  .more-btn{display:flex}
+  .xbtn{display:none}
+  .tab-nav{grid-template-columns:repeat(5,1fr)!important}
+}
+.more-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.7rem;padding:1rem 0}
+.more-grid button{background:var(--bg2);border:1px solid var(--border2);color:var(--text);padding:1.1rem .8rem;font:inherit;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.more-grid button:hover{border-color:var(--g);color:var(--g)}
+.pin-tag{display:inline-block;color:var(--amber);border:1px solid var(--amber);padding:0 .4rem;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;margin-left:.5rem}
+.sel-box{width:1.15rem;height:1.15rem;accent-color:#00ff41;flex:none;cursor:pointer}
+#bulkBar{position:fixed;left:50%;transform:translateX(-50%);bottom:1.2rem;z-index:40;display:none;flex-wrap:wrap;gap:.5rem;align-items:center;max-width:calc(100vw - 1.4rem);padding:.6rem .8rem;background:var(--bg2);border:1px solid var(--g);box-shadow:0 0 30px rgba(0,255,65,.25)}
+#bulkBar.on{display:flex}
+#bulkBar span{font-size:.8rem;color:var(--g);margin-right:.4rem}
+@media (max-width:899px){ #bulkBar{bottom:calc(5.6rem + env(safe-area-inset-bottom))} }
+.x-hint{font-size:.76rem;color:var(--mute);margin:.3rem 0 .8rem}
+.x-card{background:var(--bg2);border:1px solid var(--border2);padding:1.1rem;margin:0 0 .9rem}
+.x-card h3{margin:0 0 .6rem;font-size:.9rem;letter-spacing:.16em;text-transform:uppercase;color:var(--g)}
+.x-card p{margin:.3rem 0 .8rem;color:var(--text2);font-size:.9rem;line-height:1.55}
+.x-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.5rem 0}
+.x-row>input,.x-row>select{flex:1;min-width:9rem}
+.x-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 .9rem}
+.x-chips button{background:var(--bg);border:1px solid var(--border2);color:var(--mute);padding:.4rem .7rem;font:inherit;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.x-chips button.on{border-color:var(--g);color:var(--g)}
+.x-day{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:1.1rem 0 .5rem}
+.x-ev{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;padding:.6rem .8rem;border:1px solid var(--border2);background:var(--bg2);margin:0 0 .4rem}
+.x-ev b{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;min-width:4.6rem}
+.x-ev b.added{color:var(--g)}.x-ev b.edited{color:#22d3ee}.x-ev b.deleted{color:#ff4d4d}.x-ev b.restored{color:var(--amber)}
+.x-ev .x-t{flex:1;min-width:12rem;overflow-wrap:anywhere}.x-ev small{color:var(--mute);display:block;font-size:.72rem}
+.x-bad{color:#ff6b6b}.x-warn{color:var(--amber)}
+.x-tagrow{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.55rem .8rem;border:1px solid var(--border2);background:var(--bg2);margin:0 0 .4rem}
+.x-tagrow .x-t{flex:1;min-width:8rem;overflow-wrap:anywhere}.x-tagrow em{font-style:normal;color:var(--mute);font-size:.78rem}
+.x-move{display:flex;flex-direction:column;gap:.3rem}
+.x-sum td,.x-sum th{padding:.3rem .8rem .3rem 0;text-align:left;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -262,6 +302,15 @@ input[type=date]{color-scheme:dark}
     <button type="button" class="tab-btn" data-tab="research">Research</button>
     <button type="button" class="tab-btn" data-tab="labs">Labs</button>
     <button type="button" class="tab-btn" data-tab="projects">Projects</button>
+    <button type="button" class="tab-btn more-btn" data-tab="more">More</button>
+    <button type="button" class="tab-btn xbtn" data-tab="certs">Education</button>
+    <button type="button" class="tab-btn xbtn" data-tab="skills">Skills</button>
+    <button type="button" class="tab-btn xbtn" data-tab="profiles">Profiles</button>
+    <button type="button" class="tab-btn xbtn" data-tab="about">About</button>
+    <button type="button" class="tab-btn xbtn" data-tab="contact">Contact</button>
+    <button type="button" class="tab-btn xbtn" data-tab="history">History</button>
+    <button type="button" class="tab-btn xbtn" data-tab="tags">Tags</button>
+    <button type="button" class="tab-btn xbtn" data-tab="tools">Tools</button>
   </nav>
     <div class="rail-actions">
       <button type="button" class="btn-primary" id="publishBtn" title="Opens GitHub, where you press Run workflow">Publish site</button>
@@ -594,6 +643,16 @@ input[type=date]{color-scheme:dark}
       </div>
     </div>
   </div><!-- /tab-projects -->
+  <div class="tab-content" id="tab-more" style="display:none"></div>
+  <div class="tab-content" id="tab-certs" style="display:none"></div>
+  <div class="tab-content" id="tab-skills" style="display:none"></div>
+  <div class="tab-content" id="tab-profiles" style="display:none"></div>
+  <div class="tab-content" id="tab-about" style="display:none"></div>
+  <div class="tab-content" id="tab-contact" style="display:none"></div>
+  <div class="tab-content" id="tab-history" style="display:none"></div>
+  <div class="tab-content" id="tab-tags" style="display:none"></div>
+  <div class="tab-content" id="tab-tools" style="display:none"></div>
+
 
   <a href="index.html" class="back">&larr; Back to site</a>
   </main>
@@ -615,7 +674,7 @@ const db = getFirestore(app);
 // Every save/delete writes a line to the "changes" collection. The publish workflow records
 // the time it read Firestore in meta/publish. Changes newer than that are "unpublished".
 const PUBLISH_URL = 'https://github.com/Jishnuec/jishnuec.github.io/actions/workflows/regenerate-site.yml';
-const SECTION_NAMES = {fieldNotes:'Field Notes', research:'Research', labs:'Labs', projects:'Projects'};
+const SECTION_NAMES = {fieldNotes:'Field Notes', research:'Research', labs:'Labs', projects:'Projects', certs:'Education', skills:'Skills', profiles:'Profiles', site:'About / Contact', revisions:'Versions'};
 const g = id => document.getElementById(id);
 let publishedAt = null, pending = [];
 function fmt(d){ return d.toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}); }
@@ -630,7 +689,7 @@ function thumb(color,img,text){
 }
 const RELOAD={fieldNotes:()=>loadNotes(),research:()=>loadResearch(),labs:()=>loadLabs(),projects:()=>loadProjects()};
 let publishInfo={}, pendMap=new Map();
-const COUNT_LABEL={fieldNotes:'notes',research:'research',labs:'labs',projects:'projects'};
+const COUNT_LABEL={fieldNotes:'notes',research:'research',labs:'labs',projects:'projects',certs:'certs',skills:'skill groups',profiles:'profiles',about:'about',contact:'contact'};
 function renderStatus(){
   const n=pending.length; let st=publishInfo.status||'';
   if(st==='running'&&publishInfo.startedAt&&Date.now()-publishInfo.startedAt>20*60e3) st='';
@@ -665,15 +724,24 @@ async function logChange(action,section,title){
   pending.unshift({action,section,title,at:new Date()}); renderStatus();
   try{ await addDocRaw(collection(db,'changes'),{action,section,title:title||'',at:serverTimestamp()}); }catch(e){}
 }
+// Every edit or delete first saves the previous version in "revisions" so History can restore it.
+async function saveRevision(ref,why){
+  try{
+    const sn=await getDoc(ref); if(!sn.exists()) return;
+    const d={...sn.data()}; delete d.createdAt; delete d.updatedAt;
+    await addDocRaw(collection(db,'revisions'),{section:ref.parent.id,docId:ref.id,title:d.title||d.name||ref.id,why,data:JSON.stringify(d),at:serverTimestamp()});
+  }catch(e){}
+}
 async function titleOf(ref,data){
   if(data&&(data.title||data.name)) return data.title||data.name;
   try{ const s=await getDoc(ref); return s.exists()?(s.data().title||s.data().name||''):''; }catch(e){ return ''; }
 }
 const addDoc = async (ref,data) => { const r=await addDocRaw(ref,data); clearDraftIfOpen(ref.id,'new'); await logChange('added',ref.id,data.title||data.name); toast('Added'); return r; };
-const updateDoc = async (ref,data) => { const r=await updateDocRaw(ref,data); clearDraftIfOpen(ref.parent.id,ref.id); await logChange('edited',ref.parent.id,await titleOf(ref,data)); toast('Saved'); return r; };
+const updateDoc = async (ref,data) => { await saveRevision(ref,'edited'); const r=await updateDocRaw(ref,data); clearDraftIfOpen(ref.parent.id,ref.id); await logChange('edited',ref.parent.id,await titleOf(ref,data)); toast('Saved'); return r; };
 const deleteDoc = async (ref) => {
   let data=null; try{ const sn=await getDoc(ref); if(sn.exists()) data=sn.data(); }catch(e){}
   const t=data?(data.title||data.name||''):'';
+  await saveRevision(ref,'deleted');
   const r=await deleteDocRaw(ref); await logChange('deleted',ref.parent.id,t);
   toast('Deleted',false,data?{label:'Undo',fn:async()=>{
     try{ await setDocRaw(ref,data); await logChange('restored',ref.parent.id,t); toast('Restored'); (RELOAD[ref.parent.id]||(()=>{}))(); }
@@ -1741,7 +1809,7 @@ new MutationObserver(()=>{ decorateRows(); updateStats(); applySearch(); }).obse
 g('backupBtn').addEventListener('click',async()=>{
   try{
     const out={exportedAt:new Date().toISOString()};
-    for(const c of ['fieldNotes','research','labs','projects']){ const snap=await getDocs(collection(db,c)); out[c]=snap.docs.map(d=>({id:d.id,...d.data()})); }
+    for(const c of ['fieldNotes','research','labs','projects','certs','skills','profiles','site']){ const snap=await getDocs(collection(db,c)); out[c]=snap.docs.map(d=>({id:d.id,...d.data()})); }
     const blob=new Blob([JSON.stringify(out,(k,v)=>(v&&typeof v.toDate==='function')?v.toDate().toISOString():v,2)],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='portfolio-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('Backup downloaded');
@@ -1781,10 +1849,16 @@ function decorateRows(){
       if(!actions.querySelector('.dup-btn')){
         const d=document.createElement('button'); d.type='button'; d.className='smallbtn dup-btn'; d.textContent='Copy';
         const h=document.createElement('button'); h.type='button'; h.className='smallbtn hide-btn';
-        actions.insertBefore(d,actions.lastElementChild); actions.insertBefore(h,actions.lastElementChild);
+        const pn=document.createElement('button'); pn.type='button'; pn.className='smallbtn pin-btn';
+        actions.insertBefore(d,actions.lastElementChild); actions.insertBefore(h,actions.lastElementChild); actions.insertBefore(pn,actions.lastElementChild);
+        const cb=document.createElement('input'); cb.type='checkbox'; cb.className='sel-box'; cb.setAttribute('aria-label','Select'); row.insertBefore(cb,row.firstChild);
       }
       const hid=!!item.hidden; row.classList.toggle('is-hidden',hid);
       const hb=actions.querySelector('.hide-btn'); const want=hid?'Show':'Hide'; if(hb.textContent!==want) hb.textContent=want;
+      const pb=actions.querySelector('.pin-btn'); const pw=item.pinned?'Unpin':'Pin'; if(pb&&pb.textContent!==pw) pb.textContent=pw;
+      const pm=row.querySelector('.note-row-meta'); const pt0=pm&&pm.querySelector('.pin-tag');
+      if(pm&&item.pinned&&!pt0){ const t=document.createElement('span'); t.className='pin-tag'; t.textContent='Pinned'; pm.appendChild(t); }
+      if(pt0&&!item.pinned) pt0.remove();
       const sec={'tab-fieldnotes':'fieldNotes','tab-research':'research','tab-labs':'labs','tab-projects':'projects'}[tab.id];
       const kind=pendMap.get(sec+'|'+(row.querySelector('.note-row-title').textContent||'').trim());
       const meta0=row.querySelector('.note-row-meta'); let pt=meta0&&meta0.querySelector('.pend-tag');
@@ -1797,20 +1871,22 @@ function decorateRows(){
   });
 }
 document.querySelector('.main').addEventListener('click',async e=>{
-  const b=e.target.closest('.dup-btn, .hide-btn'); if(!b) return;
+  const b=e.target.closest('.dup-btn, .hide-btn, .pin-btn'); if(!b) return;
   const [col,arr,key,reload]=DUP[b.closest('.tab-content').id]; const src=arr()[Number(b.closest('.note-row').dataset.i)]; if(!src) return;
-  const hide=b.classList.contains('hide-btn'); b.disabled=true;
+  const hide=b.classList.contains('hide-btn'), pin=b.classList.contains('pin-btn'); b.disabled=true;
   try{
-    if(hide){ await updateDoc(doc(db,col,src.id),{hidden:!src.hidden,updatedAt:serverTimestamp()}); }
+    if(pin){ await updateDoc(doc(db,col,src.id),{pinned:!src.pinned,updatedAt:serverTimestamp()}); }
+    else if(hide){ await updateDoc(doc(db,col,src.id),{hidden:!src.hidden,updatedAt:serverTimestamp()}); }
     else{ const copy={...src}; delete copy.id; copy[key]=(copy[key]||'')+' (copy)'; copy.createdAt=serverTimestamp(); copy.updatedAt=serverTimestamp(); await addDoc(collection(db,col),copy); }
     await reload();
     if(hide) toast(src.hidden?'Visible again after you publish':'Hidden after you publish');
+    if(pin) toast(src.pinned?'Will be unpinned after you publish':'Will be pinned to the top after you publish');
   }catch(err){ toast('Action failed',true); b.disabled=false; }
 });
 
 // ---- overview tiles, sort ----
 const LISTS={fieldnotes:'#notesList',research:'#researchList',labs:'#labsList',projects:'#projectsList'};
-const TAB_NAME={fieldnotes:'Field Notes',research:'Research',labs:'Labs',projects:'Projects'};
+const TAB_NAME={fieldnotes:'Field Notes',research:'Research',labs:'Labs',projects:'Projects',certs:'Education',skills:'Skills',profiles:'Profiles',about:'About',contact:'Contact',history:'History',tags:'Tags',tools:'Tools'};
 function countUp(el,to){
   const from=Number(el.dataset.v)||0; el.dataset.v=to; const t0=performance.now();
   const step=t=>{ const k=Math.min(1,(t-t0)/650); el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3))); if(k<1) requestAnimationFrame(step); };
@@ -2017,9 +2093,17 @@ window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredI
 g('installBtn').addEventListener('click',async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); try{ await deferredInstall.userChoice; }catch(e){} deferredInstall=null; g('installBtn').hidden=true; });
 window.addEventListener('appinstalled',()=>{ g('installBtn').hidden=true; });
 if('serviceWorker' in navigator) navigator.serviceWorker.register('admin-sw.js',{scope:'./admin.html'}).catch(()=>{});
+
+// ---- handle for admin-extras.js (History, Tags, Tools, new sections, bulk actions) ----
+window.__adminApi={db,auth,g,esc,toast,logChange,saveRevision,RELOAD,DUP,SECTION_NAMES,fmt,
+  addDoc,updateDoc,deleteDoc,setDocRaw,addDocRaw,deleteDocRaw,updateDocRaw,getDoc,getDocs,collection,doc,query,orderBy,limit,serverTimestamp,
+  onPending:()=>pending.slice(), showTab,
+  refreshAll:async()=>{ for(const k of ['fieldNotes','research','labs','projects']) { try{ await RELOAD[k](); }catch(e){} } }};
+window.dispatchEvent(new Event('admin-api-ready'));
 </script>
 <div id="palette"><div class="pal-box"><input type="text" id="palInput" placeholder="Type a command or an entry name" autocomplete="off" aria-label="Command palette"/><ul id="palList"></ul></div></div>
 <div class="cursor-dot"></div><div class="cursor-ring"></div>
 <div id="toast" role="status"></div>
+<script type="module" src="admin-extras.js"></script>
 </body>
 </html>

@@ -23,6 +23,10 @@ import { renderFeed as renderFieldNotesFeed, renderChips as renderFieldNotesChip
 import { renderGrid as renderResearchGrid } from './render-research.mjs';
 import { renderGrid as renderLabsGrid, renderLabDataObject } from './render-labs.mjs';
 import { renderGrid as renderProjectsGrid, renderChips as renderProjectsChips } from './render-projects.mjs';
+import { renderGrid as renderCertsGrid } from './render-certs.mjs';
+import { renderPro as renderSkillsPro, renderSecondary as renderSkillsSecondary } from './render-skills.mjs';
+import { renderGrid as renderProfilesGrid } from './render-profiles.mjs';
+import { renderAboutText, renderAboutInfo, renderContactTop, renderContactCards } from './render-site.mjs';
 
 const INDEX_PATH = 'index.html';
 
@@ -57,7 +61,29 @@ const SECTIONS = [
       { type: 'html-id', id: 'pgrid', render: renderProjectsGrid },
       { type: 'html-id', id: 'projectTypeChips', render: renderProjectsChips }
     ]
-  }
+  },
+  // The sections below are "optional": until you have imported them into Firestore they are
+  // simply skipped (the page keeps its current hand-written HTML). Once they have entries,
+  // Firestore is the source of truth. key = name used in the publish counts.
+  { name: 'Education', key: 'certs', collection: 'certs', optional: true,
+    regions: [{ type: 'html-id', id: 'eduGrid', render: renderCertsGrid }] },
+  { name: 'Skills', key: 'skills', collection: 'skills', optional: true,
+    regions: [
+      { type: 'html-id', id: 'skProGrid', render: renderSkillsPro },
+      { type: 'html-id', id: 'skSecRow', render: renderSkillsSecondary }
+    ] },
+  { name: 'Profiles', key: 'profiles', collection: 'profiles', optional: true,
+    regions: [{ type: 'html-id', id: 'csGrid', render: renderProfilesGrid }] },
+  { name: 'About', key: 'about', collection: 'site', pick: i => i.id === 'about', optional: true,
+    regions: [
+      { type: 'html-id', id: 'aboutText', render: renderAboutText },
+      { type: 'html-id', id: 'aboutInfo', render: renderAboutInfo }
+    ] },
+  { name: 'Contact', key: 'contact', collection: 'site', pick: i => i.id === 'contact', optional: true,
+    regions: [
+      { type: 'html-id', id: 'contactTop', render: renderContactTop },
+      { type: 'html-id', id: 'contactCards', render: renderContactCards }
+    ] }
 ];
 
 function replaceInnerHtmlById(html, id, newInner) {
@@ -127,7 +153,7 @@ async function main() {
 
   const readAt = new Date().toISOString(); // changes made after this moment are not in this run
   const counts = {};
-  const collectionNames = SECTIONS.map(s => s.collection);
+  const collectionNames = [...new Set(SECTIONS.map(s => s.collection))];
   const dataByCollection = await fetchAllCollections(collectionNames);
 
   let html = readFileSync(INDEX_PATH, 'utf8');
@@ -135,9 +161,14 @@ async function main() {
   const summary = [];
 
   for (const section of SECTIONS) {
-    const all = dataByCollection[section.collection] || [];
+    const all = (dataByCollection[section.collection] || []).filter(section.pick || (() => true));
     const items = all.filter(i => !i.hidden); // entries you hid in the admin stay off the site
-    counts[section.collection] = items.length;
+    const key = section.key || section.collection;
+    if (section.optional && !items.length) {
+      console.log('Skipping ' + section.name + ': nothing in Firestore yet, page left as it is.');
+      continue;
+    }
+    counts[key] = items.length;
     console.log('Fetched ' + all.length + ' ' + section.name + ' item(s)' + (all.length !== items.length ? ' (' + (all.length - items.length) + ' hidden)' : '') + '.');
     if (!items.length && !process.argv.includes('--allow-empty')) {
       throw new Error('Firestore returned 0 ' + section.name + ' entries, so nothing was changed. '

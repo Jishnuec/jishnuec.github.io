@@ -3,6 +3,8 @@
 // Pure rendering logic, kept separate from the Firestore/Admin-SDK wiring so it can be
 // unit-tested with fake data (see test_render.mjs) without needing real credentials.
 
+import { md, byPinThenDate, PIN_MARK } from './lib-text.mjs';
+
 export const BADGE_CLASS = {
   cyan: 'fn-badge-dfir',
   purple: 'fn-badge-ir',
@@ -46,7 +48,7 @@ export function formatDate(iso) {
 }
 
 function renderFinding(f) {
-  return '<div class="fn-finding"><span>' + esc(f.label) + '</span> &mdash; ' + esc(f.description) + '</div>';
+  return '<div class="fn-finding"><span>' + esc(f.label) + '</span> &mdash; ' + md(f.description) + '</div>';
 }
 
 function renderLink(l) {
@@ -66,7 +68,7 @@ export function renderNote(n) {
   const badgeClass = BADGE_CLASS[n.badgeColor] || BADGE_CLASS.cyan;
 
   let html = '<div class="fn-post" data-tags="' + esc(tags.join(',')) + '" data-date="' + esc(n.date)
-    + '" data-accent="' + esc(n.accentColor) + '">';
+    + '" data-accent="' + esc(n.accentColor) + '"' + (n.pinned ? ' data-pin="1"' : '') + '>';
   html += '<div class="fn-meta">';
   html += '<div class="fn-badge ' + badgeClass + '">' + esc(n.badgeText) + '</div>';
   // Optional second badge (badge2Text/badge2Color). Same markup the site already used for two-badge notes.
@@ -74,10 +76,11 @@ export function renderNote(n) {
     html += '<div class="fn-badge ' + (BADGE_CLASS[n.badge2Color] || BADGE_CLASS.cyan) + '" style="margin-left:.2rem">' + esc(n.badge2Text) + '</div>';
   }
   html += '<div class="fn-date">' + formatDate(n.date) + '</div>';
+  if (n.pinned) html += PIN_MARK;
   html += '</div>';
   html += '<div class="fn-card-body">';
   html += '<div class="fn-title">' + esc(n.title) + '</div>';
-  html += '<div class="fn-body">' + esc(n.body) + '</div>';
+  html += '<div class="fn-body">' + md(n.body) + '</div>';
 
   if (n.imageUrl) {
     html += '<div class="fn-img-wrap" onclick="openLightbox(this.querySelector(\'img\').src,'
@@ -104,7 +107,7 @@ export function renderNote(n) {
 // redundant at best and could conflict with that logic at worst.
 
 export function renderFeed(notes) {
-  const sorted = [...notes].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const sorted = [...notes].sort(byPinThenDate);
   return sorted.map(renderNote).join('\n');
 }
 

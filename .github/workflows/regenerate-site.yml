@@ -4,6 +4,7 @@ name: Regenerate Site Content
 # client; the admin panel only ever writes to Firestore, never to GitHub.
 on:
   workflow_dispatch:
+  workflow_call:   # lets the optional Auto Publish workflow reuse these steps
 
 permissions:
   contents: write

@@ -14,6 +14,8 @@
 // object key without any real escaping risk — esc()/escJs() below are still applied,
 // just as a defensive habit, not because collisions are expected.
 
+import { md, byPinThenDate, PIN_MARK } from './lib-text.mjs';
+
 export function esc(s) {
   return String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -56,17 +58,18 @@ export function renderCard(lab, staggerIndex) {
   const hasFindings = !!(lab.findingsSummary && lab.findingsSummary.trim());
   const clickText = hasFindings ? 'Click to read writeup →' : 'Click for details →';
 
-  return '<div class="lcard' + activeClass + ' rv" data-d="' + staggerD + '" data-date="' + esc(lab.date) + '" onclick="openLab(\'' + escJs(lab.id) + '\')">'
+  return '<div class="lcard' + activeClass + ' rv" data-d="' + staggerD + '" data-date="' + esc(lab.date) + '"' + (lab.pinned ? ' data-pin="1"' : '') + ' onclick="openLab(\'' + escJs(lab.id) + '\')">'
+    + (lab.pinned ? PIN_MARK : '')
     + badgeHtml
     + '<div class="ltitle">' + esc(lab.name) + '</div>'
-    + '<div class="ldesc">' + esc(lab.cardDescription) + '</div>'
+    + '<div class="ldesc">' + md(lab.cardDescription) + '</div>'
     + tagsOrComingSoon
     + '<div class="lclick">' + clickText + '</div>'
     + '</div>';
 }
 
 export function renderGrid(labs) {
-  const sorted = [...labs].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const sorted = [...labs].sort(byPinThenDate);
   return sorted.map((lab, i) => renderCard(lab, i)).join('\n');
 }
 

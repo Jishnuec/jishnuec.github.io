@@ -1,0 +1,17 @@
+name: Auto Publish (optional)
+
+# OFF by default. It only runs if you create a repository VARIABLE named AUTO_PUBLISH with the
+# value true (Settings > Secrets and variables > Actions > Variables). Then it publishes once a
+# day at 02:00 India time, using the same steps as "Regenerate Site Content". Delete the variable
+# (or set it to anything else) to turn it off. Nothing in the browser ever triggers it.
+on:
+  schedule:
+    - cron: '30 20 * * *'
+
+jobs:
+  publish:
+    if: ${{ vars.AUTO_PUBLISH == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/regenerate-site.yml
+    secrets: inherit

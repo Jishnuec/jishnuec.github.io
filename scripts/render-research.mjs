@@ -3,6 +3,8 @@
 // Pure rendering logic for Research, kept separate from Firestore/file-IO wiring so it
 // can be unit-tested with fake data. Mirrors render-field-notes.mjs's structure.
 
+import { md, byPinThenDate, PIN_MARK } from './lib-text.mjs';
+
 export const BADGE_CLASS = {
   purple: 'rb-w',
   cyan: 'rb-p',
@@ -51,10 +53,11 @@ export function renderCard(r, staggerIndex) {
     }
   }
 
-  return '<div class="rcard rv" data-d="' + staggerD + '"' + onclickAttr + ' data-date="' + esc(r.date) + '">'
+  return '<div class="rcard rv" data-d="' + staggerD + '"' + onclickAttr + ' data-date="' + esc(r.date) + '"' + (r.pinned ? ' data-pin="1"' : '') + '>'
+    + (r.pinned ? PIN_MARK : '')
     + '<div class="rbadge ' + badgeClass + '">' + esc(r.badge) + '</div>'
     + '<div class="rtitle">' + esc(r.title) + '</div>'
-    + '<div class="rdesc">' + esc(r.description) + '</div>'
+    + '<div class="rdesc">' + md(r.description) + '</div>'
     + rsoonHtml
     + '</div>';
 }
@@ -63,6 +66,6 @@ export function renderCard(r, staggerIndex) {
 // already generates ids + the 🔗 button for every .rcard[data-date] on page load.
 
 export function renderGrid(items) {
-  const sorted = [...items].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const sorted = [...items].sort(byPinThenDate);
   return sorted.map((r, i) => renderCard(r, i)).join('\n');
 }

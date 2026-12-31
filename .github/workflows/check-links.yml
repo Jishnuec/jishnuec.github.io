@@ -1,0 +1,25 @@
+name: Check Links
+
+# Manual: Actions tab, Run workflow. Tests every link in your Field Notes, Research, Projects,
+# Education, Profiles, About and Contact entries and saves the result for the admin's Tools tab.
+# It only reads; it never changes your site.
+on:
+  workflow_dispatch:
+
+env:
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Check links
+        run: node scripts/check-links.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

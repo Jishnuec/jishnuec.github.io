@@ -33,6 +33,43 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Added later: page sections (public read) and admin-only bookkeeping.
+    match /certs/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /skills/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /profiles/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /site/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /meta/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /changes/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /uploads/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /revisions/{docId} {
+      allow read, write: if isAdmin();
+    }
+
     // Used only by login.html's connection test below — never holds real content.
     match /_healthcheck/{docId} {
       allow read: if isAdmin();

@@ -252,6 +252,9 @@ nav{position:fixed;inset:0 0 auto 0;z-index:1000;height:var(--nav);display:flex;
 .agrid{display:grid;grid-template-columns:1fr 400px;gap:3rem;align-items:start}
 .ap{font-size:.88rem;line-height:2.2;color:var(--text);padding-left:1.2rem;border-left:3px solid var(--g);margin-bottom:1.2rem}
 .ap .hl{color:var(--g)}
+.pin-mark{display:inline-block;margin:0 .5rem .4rem 0;font-family:var(--mono);font-size:.56rem;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+.fn-meta .pin-mark{margin:0 0 0 .5rem}
+code{font-family:var(--mono);background:rgba(0,255,65,.08);padding:0 .25em}
 .about-right{display:flex;flex-direction:column;gap:1.2rem;min-width:0;overflow:hidden}
 .otw-banner{background:rgba(0,255,65,.04);border:1px solid rgba(0,255,65,.38);padding:1.1rem 1.3rem;position:relative;overflow:hidden;min-width:0}
 .otw-pulse{position:absolute;top:.9rem;right:.9rem;width:9px;height:9px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);animation:blink 1.4s step-end infinite}
@@ -910,7 +913,7 @@ body:not(.hero-intro-done) .scroll-cue{opacity:1}
   <div class="sw">
     <div class="sh rv"><span class="sn">01</span><span class="st">About Me</span><div class="sl"></div></div>
     <div class="agrid">
-      <div>
+      <div id="aboutText">
         <p class="ap rv" data-d="1">I'm a <span class="hl">cybersecurity enthusiast</span> with a strong foundation in both offensive and defensive security. From understanding how attacks are carried out to building defenses that stop them — I'm passionate about both sides of the field.</p>
         <p class="ap rv" data-d="2">My focus areas include <span class="hl">penetration testing</span>, privilege escalation, SOC operations, SIEM &amp; log analysis, OSINT, network security, and digital forensics. I believe the best defenders think like attackers — so I invest heavily in understanding real-world attack techniques, not just theory.</p>
         <p class="ap rv" data-d="3">I'm ready to contribute as a <span class="hl">SOC Analyst or Penetration Tester</span> — bringing a sharp eye for threats, a hands-on technical mindset, and the drive to protect what matters.</p>
@@ -926,7 +929,7 @@ body:not(.hero-intro-done) .scroll-cue{opacity:1}
             </div>
           </div>
         </div>
-        <div class="igrid">
+        <div class="igrid" id="aboutInfo">
           <div class="ii"><div class="ik">&#x1F464; Name</div><div class="iv">Jishnu EC</div></div>
           <div class="ii"><div class="ik">&#x1F4CD; Location</div><div class="iv">Kozhikode, Kerala</div></div>
           <div class="ii"><div class="ik">&#x1F393; Degree</div><div class="iv">BCA &#x2014; 2025</div></div>
@@ -943,7 +946,7 @@ body:not(.hero-intro-done) .scroll-cue{opacity:1}
 <section id="skills">
   <div class="sw">
     <div class="sh rv"><span class="sn">02</span><span class="st">Skills &amp; Arsenal</span><div class="sl"></div></div>
-    <div class="sk-pro-grid rv">
+    <div class="sk-pro-grid rv" id="skProGrid">
       <div class="sk-pro-card red-card">
         <div class="sk-pro-header"><div class="sk-pro-badge red-badge">&#x25CF; OFFENSIVE</div><div class="sk-pro-title">Attack &amp; Penetration</div></div>
         <div class="sk-tags">
@@ -967,7 +970,7 @@ body:not(.hero-intro-done) .scroll-cue{opacity:1}
       </div>
     </div>
     <div class="sk-secondary rv" data-d="2">
-      <div class="sk-sec-row">
+      <div class="sk-sec-row" id="skSecRow">
         <div>
           <div class="sk-cat a-l">// Languages &amp; Scripting</div>
           <div class="sk-tags"><span class="sk a">Python</span><span class="sk a">Bash</span><span class="sk a">HTML / CSS</span><span class="sk a">SQL</span></div>
@@ -1244,7 +1247,7 @@ body:not(.hero-intro-done) .scroll-cue{opacity:1}
     <div class="sh rv"><span class="sn">08</span><span class="st">Cyberspace Profiles</span><div class="sl"></div></div>
   </div>
   <div class="cs-section-wrap">
-    <div class="cs-grid rv" data-d="1">
+    <div class="cs-grid rv" data-d="1" id="csGrid">
       <a href="https://tryhackme.com/p/whoopx" target="_blank" rel="noopener" class="cs-card" data-platform="thm">
         <div class="cs-icon-box">
           <img src="https://assets.tryhackme.com/img/favicon.png" alt="THM" onerror="this.style.display='none';this.parentElement.innerHTML='<span class=cs-icon-thm>T</span>'"/>
@@ -1288,11 +1291,12 @@ body:not(.hero-intro-done) .scroll-cue{opacity:1}
 <section id="contact">
   <div class="sw">
     <div class="sh rv"><span class="sn">09</span><span class="st">Contact</span><div class="sl"></div></div>
-    <div class="ctop rv">
+    <div class="ctop rv" id="contactTop">
       <div class="cbig">Let's secure the<br><span>digital world</span> together.</div>
       <div class="csub">Open to SOC Analyst &middot; Cybersecurity Analyst &middot; Penetration Tester roles</div>
     </div>
     <div class="cgrid rv" data-d="1">
+<div id="contactCards" style="display:contents">
       <a href="mailto:jishnuwhoopofficial@gmail.com" class="ccrd">
         <div class="cico">@</div>
         <div><div class="clbl">Email</div><div class="cval">jishnuwhoopofficial@gmail.com</div></div>
@@ -1313,6 +1317,7 @@ body:not(.hero-intro-done) .scroll-cue{opacity:1}
         <div class="cico">&#x1D54F;</div>
         <div><div class="clbl">Twitter / X</div><div class="cval">@jishxec</div></div>
       </a>
+</div>
       <div class="ccrd cv-contact-card">
         <div class="cv-card-top">
           <div class="cico">&#x2193;</div>
@@ -1643,7 +1648,7 @@ function sortProjects(order,btn){
   const grid=document.getElementById('pgrid');
   if(!grid)return;
   const cards=[...grid.querySelectorAll('.pcard')];
-  cards.sort((a,b)=>{const da=a.dataset.date||'2000-01-01',db=b.dataset.date||'2000-01-01';return order==='newest'?db.localeCompare(da):da.localeCompare(db);});
+  cards.sort((a,b)=>{const pp=(+b.dataset.pin||0)-(+a.dataset.pin||0);if(pp)return pp;const da=a.dataset.date||'2000-01-01',db=b.dataset.date||'2000-01-01';return order==='newest'?db.localeCompare(da):da.localeCompare(db);});
   cards.forEach(c=>grid.appendChild(c));
   renderPage('projects',1,true);
 }
@@ -1655,7 +1660,7 @@ function sortResearch(order,btn){
   const grid=document.getElementById('resGrid');
   if(!grid)return;
   const cards=[...grid.querySelectorAll('.rcard')];
-  cards.sort((a,b)=>{const da=a.dataset.date||'2000-01-01',db=b.dataset.date||'2000-01-01';return order==='newest'?db.localeCompare(da):da.localeCompare(db);});
+  cards.sort((a,b)=>{const pp=(+b.dataset.pin||0)-(+a.dataset.pin||0);if(pp)return pp;const da=a.dataset.date||'2000-01-01',db=b.dataset.date||'2000-01-01';return order==='newest'?db.localeCompare(da):da.localeCompare(db);});
   cards.forEach(c=>grid.appendChild(c));
   renderPage('research',1,true);
 }
@@ -1667,7 +1672,7 @@ function sortLabs(order,btn){
   const grid=document.getElementById('labsGrid');
   if(!grid)return;
   const cards=[...grid.querySelectorAll('.lcard')];
-  cards.sort((a,b)=>{const da=a.dataset.date||'2000-01-01',db=b.dataset.date||'2000-01-01';return order==='newest'?db.localeCompare(da):da.localeCompare(db);});
+  cards.sort((a,b)=>{const pp=(+b.dataset.pin||0)-(+a.dataset.pin||0);if(pp)return pp;const da=a.dataset.date||'2000-01-01',db=b.dataset.date||'2000-01-01';return order==='newest'?db.localeCompare(da):da.localeCompare(db);});
   cards.forEach(c=>grid.appendChild(c));
   renderPage('labs',1,true);
 }
@@ -1710,7 +1715,7 @@ function sortPosts(order){
   const feed=document.getElementById('fnFeed');
   if(!feed)return;
   const posts=[...feed.querySelectorAll('.fn-post')];
-  posts.sort((a,b)=>{const da=a.dataset.date||'2000-01-01',db=b.dataset.date||'2000-01-01';return order==='newest'?db.localeCompare(da):da.localeCompare(db);});
+  posts.sort((a,b)=>{const pp=(+b.dataset.pin||0)-(+a.dataset.pin||0);if(pp)return pp;const da=a.dataset.date||'2000-01-01',db=b.dataset.date||'2000-01-01';return order==='newest'?db.localeCompare(da):da.localeCompare(db);});
   posts.forEach(p=>feed.appendChild(p));
   renderPage('fieldNotes',1,false);
 }
